@@ -1,9 +1,10 @@
 /* ==========================================================================
-   Gargantua Relativistic Black Hole & 4-Arm Spiral Galaxy Engine (galaxy-bh.js)
-   - True Pitch-Black Event Horizon Shadow + Blazing Photon Ring
-   - Relativistic Upper & Lower Gravitationally Lensed Light Arches
-   - Swirling Doppler Accretion Disk + Smooth Pinpoint 4-Arm Spiral Galaxy
-   - STRICTLY 0% DARK BLUE! Deep Velvet-Obsidian × Gold × Coral-Rose × Orchid
+   Gargantua Relativistic Black Hole & Shinkai Starry Cosmos Engine (galaxy-bh.js)
+   - Deep OLED Velvet-Obsidian Sky + Diagonal Milky Way Star-River & Dust Rifts
+   - Crisp 3-Tier Starfield with Twinkling 4-Point Cross-Flare Stars (✦)
+   - Relativistic Gargantua: Pure Event Horizon + Razor Photon Ring +
+     True Doppler-Shifted Plasma Filaments (Solar Gold <-> Ruby Magenta, 0% Mud!)
+   - STRICTLY 0% DARK BLUE & 0% MUDDY GREY-BROWN!
    ========================================================================== */
 
 class BlackHoleGalaxyEngine {
@@ -57,14 +58,14 @@ class BlackHoleGalaxyEngine {
     const vh = window.innerHeight;
     const ov = this.overview;
     const cx = vw * (0.5 + (this.mouseX - 0.5) * 0.02);
-    const cy = vh * (1.0 - ((0.725 * (1 - ov) + 0.52 * ov) + (this.mouseY - 0.5) * 0.015));
-    const zoom = 1.55 * (1 - ov) + 1.22 * ov;
-    const shadowR = (Math.min(vw, vh) / zoom) * 0.255;
+    const cy = vh * (1.0 - ((0.735 * (1 - ov) + 0.52 * ov) + (this.mouseY - 0.5) * 0.015));
+    const zoom = 1.58 * (1 - ov) + 1.24 * ov;
+    const shadowR = (Math.min(vw, vh) / zoom) * 0.245;
     return { x: cx, y: cy, r: shadowR };
   }
 
   resize() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.4);
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.65);
     this.w = this.canvas.width = Math.max(1, Math.floor(window.innerWidth * dpr));
     this.h = this.canvas.height = Math.max(1, Math.floor(window.innerHeight * dpr));
     if (this.gl) {
@@ -126,45 +127,144 @@ class BlackHoleGalaxyEngine {
         float v = 0.0;
         float a = 0.5;
         mat2 m = mat2(0.8, 0.6, -0.6, 0.8);
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < 5; i++) {
           v += a * noise(p);
-          p = m * p * 2.05 + vec2(1.9, 7.3);
+          p = m * p * 2.04 + vec2(3.1, 5.7);
           a *= 0.5;
         }
         return v;
       }
 
-      // Smooth circular pinpoint star layer (ZERO blocky grid squares!)
-      float starLayer(vec2 p, float density) {
+      // Pinpoint crisp starfield with per-star color tint
+      vec3 starField(vec2 p, float density, float thresh) {
         vec2 gp = p * density;
         vec2 id = floor(gp);
         vec2 gv = fract(gp) - 0.5;
         vec2 rnd = hash2(id) - 0.5;
-        float d = length(gv - rnd * 0.72);
-        float bright = step(0.86, hash(id + vec2(11.3, 5.7)));
-        return bright * smoothstep(0.11, 0.0, d);
+        float seed = hash(id + vec2(11.3, 5.7));
+        if (seed < thresh) return vec3(0.0);
+        vec2 dVec = gv - rnd * 0.72;
+        float d = length(dVec);
+        float core = smoothstep(0.095, 0.0, d);
+        float tw = 0.68 + 0.32 * sin(u_time * (2.2 + seed * 4.0) + seed * 40.0);
+
+        // Jewel star colors: Warm Gold, Sakura Pink, Pearl White, Orchid
+        vec3 sCol = mix(vec3(1.0, 0.94, 0.86), vec3(1.0, 0.68, 0.82), step(0.55, fract(seed * 13.7)));
+        sCol = mix(sCol, vec3(1.0, 0.84, 0.48), step(0.78, fract(seed * 29.3)));
+        sCol = mix(sCol, vec3(0.86, 0.68, 1.0), step(0.91, fract(seed * 43.1)));
+        return sCol * core * tw * ((seed - thresh) / (1.0 - thresh));
+      }
+
+      // Hero 4-point Shinkai crystal cross-flare stars (✦) in crisp screen-aligned UV!
+      vec3 screenFlareStars(vec2 suv, float density) {
+        vec2 gp = suv * density;
+        vec2 id = floor(gp);
+        vec2 gv = fract(gp) - 0.5;
+        vec2 rnd = hash2(id) - 0.5;
+        float seed = hash(id + vec2(71.9, 19.4));
+        if (seed < 0.935) return vec3(0.0);
+        vec2 dv = gv - rnd * 0.56;
+        float d = length(dv);
+        float core = exp(-d * 34.0);
+        float spikes = exp(-abs(dv.x) * 68.0) * exp(-abs(dv.y) * 9.0)
+                     + exp(-abs(dv.y) * 68.0) * exp(-abs(dv.x) * 9.0);
+        float pulse = 0.72 + 0.28 * sin(u_time * (2.6 + seed * 2.5) + seed * 50.0);
+        vec3 fCol = fract(seed * 17.0) > 0.45 ? vec3(1.0, 0.88, 0.62) : vec3(1.0, 0.66, 0.86);
+        return fCol * (core * 1.35 + spikes * 0.82) * pulse;
+      }
+
+      // Rich Shinkai-Style Celestial Sky (Gravitationally Lensed by Black Hole!)
+      vec3 sampleCosmosSky(vec3 dir, vec2 screenUV) {
+        // Rotate sky gently with station orbit + tilt 32 deg for a grand diagonal Milky Way!
+        float cr = cos(u_rot * 0.18), sr = sin(u_rot * 0.18);
+        vec3 d = vec3(dir.x * cr - dir.z * sr, dir.y, dir.x * sr + dir.z * cr);
+        float ct = cos(0.56), st = sin(0.56);
+        vec3 galDir = vec3(d.x * ct - d.y * st, d.x * st + d.y * ct, d.z);
+
+        vec2 sph = vec2(atan(galDir.z, galDir.x), asin(clamp(galDir.y, -1.0, 1.0)));
+        float galLat = sph.y;
+
+        if (u_light > 0.5) {
+          // Light Mode: Watercolor Sakura-Apricot-Pearl Morning Cosmos (0% Blue, 0% Grey!)
+          float vGrad = clamp(screenUV.y, 0.0, 1.0);
+          vec3 skyBot = vec3(1.0, 0.88, 0.80);   // Warm Honey-Peach Horizon
+          vec3 skyMid = vec3(1.0, 0.91, 0.94);   // Soft Sakura Blush
+          vec3 skyTop = vec3(0.99, 0.96, 0.98);  // Crisp Ivory-Wisteria Zenith
+          vec3 lCol = mix(skyBot, skyMid, smoothstep(0.0, 0.52, vGrad));
+          lCol = mix(lCol, skyTop, smoothstep(0.50, 1.0, vGrad));
+
+          float cloud = fbm(sph * vec2(2.4, 3.6) + vec2(u_time * 0.012, 0.0));
+          float ribbon = exp(-abs(galLat) * 4.5) * cloud;
+          lCol = mix(lCol, vec3(0.99, 0.74, 0.83), ribbon * 0.42);
+          lCol = mix(lCol, vec3(1.0, 0.82, 0.58), exp(-abs(galLat + 0.12) * 6.0) * cloud * 0.32);
+          return lCol;
+        }
+
+        // Dark Mode: Deep OLED Velvet-Mulberry Cosmos (#07020a -> #150516, 0% Mud, 0% Blue!)
+        float vGrad = clamp(screenUV.y, 0.0, 1.0);
+        vec3 bgTop = vec3(0.024, 0.006, 0.028);  // Pure Deepest Velvet Mulberry-Obsidian
+        vec3 bgMid = vec3(0.058, 0.013, 0.048);  // Rich Dark Plum-Wine
+        vec3 bgBot = vec3(0.115, 0.026, 0.058);  // Warm Sunset-Berry Horizon Glow
+        vec3 col = mix(bgBot, bgMid, smoothstep(0.0, 0.45, vGrad));
+        col = mix(col, bgTop, smoothstep(0.42, 1.0, vGrad));
+
+        // Grand Diagonal Milky Way Star-River + Dark Cosmic Dust Rift!
+        float mwBand = exp(-abs(galLat) * 4.2);
+        float mwWide = exp(-abs(galLat) * 1.9);
+        float n1 = fbm(sph * vec2(3.2, 4.5) + vec2(0.0, u_time * 0.008));
+        float n2 = fbm(sph * vec2(6.8, 8.2) - vec2(u_time * 0.01, 1.4));
+        float dustRift = smoothstep(0.36, 0.68, fbm(sph * vec2(5.2, 7.5) + vec2(2.3, 0.6)));
+
+        // Spatially separated jewel-toned nebulae (NO muddy RGB overlap!)
+        vec3 nebSakura = vec3(0.92, 0.22, 0.52);   // Vivid Crimson-Sakura
+        vec3 nebOrchid = vec3(0.56, 0.16, 0.84);   // Royal Amethyst-Violet
+        vec3 nebGold   = vec3(1.00, 0.68, 0.34);   // Molten Sunset-Amber
+        vec3 nebJade   = vec3(0.16, 0.82, 0.64);   // Delicate Aurora-Jade Accent
+
+        // Upper galactic wing: Amethyst-Orchid -> Sakura
+        float upperMask = smoothstep(-0.08, 0.28, galLat) * mwWide;
+        col += mix(nebSakura, nebOrchid, n1) * upperMask * pow(n1, 1.6) * 0.34;
+
+        // Core Milky Way River: Luminous Rose-Gold carved by crisp dark dust rifts
+        float coreGlow = mwBand * (0.35 + 0.85 * n1) * (1.0 - 0.68 * dustRift);
+        col += mix(nebSakura, nebGold, 0.62 * n2 + 0.2) * coreGlow * 0.36;
+
+        // Subtle lower-right Aurora-Jade wisp (kept clean & isolated!)
+        float auroraMask = exp(-pow((galLat + 0.26) * 6.5, 2.0)) * smoothstep(0.48, 0.85, n2);
+        col += nebJade * auroraMask * 0.16;
+
+        // 3-Tier Razor-Sharp Starfield + Screen-Aligned Crystal Cross-Flares (✦)
+        float starBoost = 0.35 + 1.45 * mwBand;
+        col += starField(sph, 92.0, 0.81) * starBoost * (1.0 - 0.45 * dustRift) * 0.88;
+        col += starField(sph + vec2(2.7, 1.3), 40.0, 0.85) * 1.15;
+        vec2 aspectUV = vec2(screenUV.x * (u_res.x / max(1.0, u_res.y)), screenUV.y) + vec2(u_rot * 0.04, 0.0);
+        col += screenFlareStars(aspectUV, 9.5) * 1.1;
+
+        return col;
       }
 
       void main() {
-        // High-center in Dock View (y=0.73 -> 27vh from top), Dead-center in Overview (y=0.52)
+        vec2 screenUV = gl_FragCoord.xy / u_res;
+
+        // High-center in Dock View (y=0.735), Dead-center in Overview (y=0.52)
         vec2 bhCenter = vec2(
           0.5 + (u_mouse.x - 0.5) * 0.02,
-          mix(mix(0.725, 0.52, u_overview), 0.5, u_dive) + (u_mouse.y - 0.5) * 0.015
+          mix(mix(0.735, 0.52, u_overview), 0.5, u_dive) + (u_mouse.y - 0.5) * 0.015
         );
-        float zoom = mix(mix(1.55, 1.22, u_overview), 0.38, u_dive);
+        float zoom = mix(mix(1.58, 1.24, u_overview), 0.38, u_dive);
         vec2 uv = (gl_FragCoord.xy - u_res * bhCenter) / min(u_res.x, u_res.y) * zoom;
 
-        // Cinematic Gargantua -7 deg roll
-        float ca = cos(-0.12), sa = sin(-0.12);
+        // Cinematic Gargantua -8 deg roll
+        float ca = cos(-0.14), sa = sin(-0.14);
         uv = mat2(ca, -sa, sa, ca) * uv;
 
-        // Camera inclined 10 deg above equatorial plane for iconic Gargantua upper & lower lensing arches!
-        float camPitch = mix(0.165, 0.195, u_overview);
+        // Camera inclined 7.2 deg above equatorial plane for wide Gargantua wings + graceful circular lensing halo!
+        float camPitch = mix(0.125, 0.165, u_overview);
         vec3 ro = vec3(0.0, sin(camPitch) * 3.1, -cos(camPitch) * 3.1);
         vec3 fwd = normalize(-ro);
         vec3 right = normalize(cross(vec3(0.0, 1.0, 0.0), fwd));
         vec3 up = cross(fwd, right);
-        vec3 rd = normalize(uv.x * right + uv.y * up + 1.75 * fwd);
+        vec3 rd = normalize(uv.x * right + uv.y * up + 1.78 * fwd);
 
         // Exact Schwarzschild Null-Geodesic Raymarch: acc = -1.5 * ehR * h^2 * pos / r^5
         vec3 pos = ro;
@@ -172,16 +272,16 @@ class BlackHoleGalaxyEngine {
         vec3 hVec = cross(pos, vel);
         float h2 = dot(hVec, hVec);
 
-        float ehR = 0.165;
+        float ehR = 0.162;
         float ehR2 = ehR * ehR;
-        float grCoeff = 1.5 * ehR; // Exact GR photon-sphere coefficient (r_ph = 1.5 * r_s)!
+        float grCoeff = 1.5 * ehR;
         bool hitHorizon = false;
         float minR = 100.0;
 
         vec3 diskAccum = vec3(0.0);
         float diskTrans = 1.0;
 
-        for (int i = 0; i < 76; i++) {
+        for (int i = 0; i < 80; i++) {
           vec3 prevPos = pos;
           float r2 = dot(pos, pos);
           float r = sqrt(r2);
@@ -192,130 +292,119 @@ class BlackHoleGalaxyEngine {
             break;
           }
 
-          float dt = clamp(0.022 + 0.068 * (r - ehR), 0.016, 0.16);
+          float dt = clamp(0.020 + 0.066 * (r - ehR), 0.015, 0.155);
           vec3 acc = -grCoeff * h2 * pos / (r2 * r2 * r + 1e-5);
           vel = normalize(vel + acc * dt);
           pos += vel * dt;
 
-          // Equatorial Plane Crossing (y = 0): produces Front Disk + Upper Lensed Arch + Lower Lensed Ring!
+          // Equatorial Plane Crossing (y = 0): Front Disk + Upper Lensed Arch + Lower Lensed Ring!
           if (prevPos.y * pos.y <= 0.0) {
             float frac = abs(prevPos.y) / (abs(prevPos.y) + abs(pos.y) + 1e-5);
             vec3 hit = mix(prevPos, pos, frac);
             float dR = length(hit.xz);
             float phi = atan(hit.z, hit.x);
 
-            // A) Inner Relativistic Gargantua Accretion Disk (0.26 < dR < 1.18)
-            if (dR > 0.26 && dR < 1.18) {
-              float normR = (dR - 0.26) / (1.18 - 0.26);
-              float radialEnv = smoothstep(0.0, 0.08, normR) * pow(1.0 - normR, 1.45);
+            // A) Iconic Wide-Winged Gargantua Accretion Disk (0.255 < dR < 2.25)
+            // Front disk stretches wide horizontally; rear lensed arch stays a tight circular Einstein halo!
+            if (dR > 0.255 && dR < 2.25) {
+              float maxR = hit.z > 0.05 ? mix(2.25, 0.92, smoothstep(0.0, 0.35, hit.z)) : 2.25;
+              if (dR < maxR) {
+                float normR = (dR - 0.255) / (maxR - 0.255);
+                float radialEnv = smoothstep(0.0, 0.045, normR) * pow(1.0 - normR, 1.95);
 
-              float spin = u_time * (2.6 + u_warp * 3.2) + u_rot * 1.6;
-              float shear = phi * 2.0 + 14.5 / sqrt(dR) - spin;
-              float rings = 0.52 + 0.48 * sin(dR * 58.0 - u_time * 3.8 + fbm(vec2(dR * 10.0, phi * 2.0)) * 3.5);
-              float plasma = fbm(vec2(dR * 12.0, shear * 0.7));
-              float emit = radialEnv * (0.42 + 0.92 * plasma) * (0.58 + 0.52 * rings);
+                // Fine Keplerian Plasma Filaments & Concentric Relativistic Threads
+                float spin = u_time * (2.8 + u_warp * 3.0) + u_rot * 1.6;
+                float kepler = phi * 2.0 + 18.0 / sqrt(dR) - spin;
+                float fineThreads = 0.55 + 0.45 * sin(pow(dR, 0.62) * 145.0 - u_time * 4.2 + noise(vec2(dR * 18.0, phi * 3.0)) * 2.4);
+                float spiralWisps = fbm(vec2(dR * 14.0, kepler * 0.62));
+                float emit = radialEnv * (0.40 + 0.95 * spiralWisps) * (0.52 + 0.58 * fineThreads);
 
-              // Relativistic Doppler Beaming + Web Audio FFT Resonance!
-              float doppler = clamp(1.0 - 0.54 * (hit.x / (dR + 0.001)), 0.38, 1.72);
-              emit *= doppler * doppler * (1.38 + u_warp * 0.6 + u_audio * 1.15);
+                // True Relativistic Beaming & Color Shift (Solar Gold <-> Ruby Magenta, 0% mud!)
+                float beamFactor = -hit.x / (dR + 0.001);
+                float intensityBoost = clamp(1.06 + 0.54 * beamFactor, 0.58, 1.72);
+                emit *= intensityBoost * (1.45 + u_warp * 0.55 + u_audio * 1.25);
 
-              vec3 cHot = vec3(1.0, 0.97, 0.88);
-              vec3 cGold = vec3(1.0, 0.72, 0.26);
-              vec3 cCoral = vec3(0.98, 0.32, 0.44);
-              vec3 cOrchid = vec3(0.72, 0.22, 0.78);
+                vec3 appCol = mix(vec3(1.0, 0.98, 0.90), vec3(1.0, 0.76, 0.28), smoothstep(0.0, 0.30, normR));
+                appCol = mix(appCol, vec3(1.0, 0.42, 0.40), smoothstep(0.28, 0.82, normR));
 
-              vec3 dCol = mix(cHot, cGold, smoothstep(0.0, 0.30, normR));
-              dCol = mix(dCol, cCoral, smoothstep(0.28, 0.70, normR));
-              dCol = mix(dCol, cOrchid, smoothstep(0.66, 1.0, normR));
-              dCol = mix(dCol, cHot, clamp((doppler - 1.12) * 0.75, 0.0, 0.7));
+                vec3 recCol = mix(vec3(1.0, 0.64, 0.54), vec3(0.96, 0.20, 0.48), smoothstep(0.0, 0.30, normR));
+                recCol = mix(recCol, vec3(0.64, 0.14, 0.62), smoothstep(0.28, 0.88, normR));
 
-              float alpha = clamp(emit * 0.78, 0.0, 0.96);
-              diskAccum += dCol * emit * diskTrans;
-              diskTrans *= (1.0 - alpha * 0.72);
+                vec3 dCol = mix(recCol, appCol, smoothstep(-0.75, 0.75, beamFactor));
+                float alpha = clamp(emit * 0.82, 0.0, 0.96);
+                diskAccum += dCol * emit * diskTrans;
+                diskTrans *= (1.0 - alpha * 0.78);
+              }
             }
 
-            // B) Outer 4-Arm Swirling Spiral Galaxy (1.05 < dR < 3.4)
-            if (dR > 1.02 && dR < 3.45) {
-              float gNorm = (dR - 1.02) / (3.45 - 1.02);
-              float galEnv = smoothstep(0.0, 0.14, gNorm) * smoothstep(1.0, 0.18, gNorm);
+            // B) Clean Outer Galactic Star-Ring (1.18 < dR < 2.55, concentrated in Overview Mode, ZERO muddy fog!)
+            if (dR > 1.18 && dR < 2.55) {
+              float gNorm = (dR - 1.18) / (2.55 - 1.18);
+              float galEnv = smoothstep(0.0, 0.18, gNorm) * pow(1.0 - gNorm, 2.4);
+              float armPhase = phi * 4.0 + 7.2 * log(dR) - u_time * 0.32 - u_rot * 2.0;
+              float arm = pow(0.5 + 0.5 * cos(armPhase), 3.6);
+              vec3 ringStars = starField(hit.xz + vec2(u_time * 0.006), 22.0, 0.80) * (0.4 + 1.2 * arm);
+              vec3 armCol = mix(vec3(0.96, 0.32, 0.58), vec3(0.72, 0.28, 0.96), 0.5 + 0.5 * sin(phi * 2.0));
+              armCol = mix(armCol, vec3(1.0, 0.80, 0.42), arm * 0.5);
 
-              float armPhase = phi * 4.0 + 6.8 * log(dR + 0.12) - u_time * 0.34 - u_rot * 2.0;
-              float arm = pow(0.5 + 0.5 * cos(armPhase), 2.4);
-              float dust = fbm(hit.xz * 2.4 + vec2(cos(u_rot * 0.2), sin(u_rot * 0.2)));
-              float galStars = starLayer(hit.xz + vec2(u_time * 0.01), 15.0) * (0.45 + 0.95 * arm);
-
-              float galEmit = galEnv * (arm * (0.42 + 0.92 * dust) + 0.14 * dust + galStars * 1.45);
-
-              vec3 armRose = vec3(0.98, 0.36, 0.58);
-              vec3 armGold = vec3(1.0, 0.78, 0.36);
-              vec3 armOrchid = vec3(0.76, 0.36, 0.98);
-              vec3 armJade = vec3(0.25, 0.90, 0.72);
-
-              float hMix = 0.5 + 0.5 * sin(phi * 2.0 - dR * 2.1 + u_time * 0.22);
-              vec3 gCol = mix(armRose, armOrchid, hMix);
-              gCol = mix(gCol, armGold, arm * 0.55);
-              gCol += armJade * pow(dust, 3.0) * 0.45;
-
-              diskAccum += gCol * galEmit * 0.82 * diskTrans;
+              float visScale = mix(0.28, 0.72, u_overview);
+              diskAccum += (armCol * arm * 0.42 + ringStars * 1.35) * galEnv * visScale * diskTrans;
             }
           }
 
           if (r > 3.8) break;
         }
 
-        // Deep Space Background (Rich Dark Velvet-Obsidian — high contrast for glowing Black Hole, 0% Dark Blue!)
-        vec3 bgDark = mix(vec3(0.018, 0.008, 0.018), vec3(0.055, 0.018, 0.045), clamp(vel.y * 0.5 + 0.5, 0.0, 1.0));
-        vec3 bgLight = mix(vec3(0.99, 0.95, 0.97), vec3(0.97, 0.87, 0.91), clamp(vel.y * 0.5 + 0.5, 0.0, 1.0));
-        vec3 col = mix(bgDark, bgLight, u_light);
+        vec3 col = vec3(0.0);
 
         if (!hitHorizon) {
-          // Lensed cosmic nebula & crisp pinpoint stars ONLY outside the Event Horizon!
-          vec2 skyUV = vec2(atan(vel.z, vel.x), asin(clamp(vel.y, -1.0, 1.0)));
-          float neb = fbm(skyUV * 2.8 + vec2(u_rot * 0.12, 0.0));
-          vec3 nebCol = mix(vec3(0.48, 0.12, 0.32), vec3(0.82, 0.38, 0.22), neb);
-          col += nebCol * pow(neb, 2.5) * (u_light > 0.5 ? 0.08 : 0.22) * diskTrans;
+          // Gravitationally Lensed Celestial Sky + Natural Einstein Starlight Ring!
+          col = sampleCosmosSky(vel, screenUV) * diskTrans;
 
-          float st1 = starLayer(skyUV, 26.0);
-          float st2 = starLayer(skyUV + vec2(4.2, 1.7), 48.0) * 0.65;
-          float twinkle = 0.7 + 0.3 * sin(u_time * 3.2 + skyUV.x * 30.0);
-          col += vec3(1.0, 0.92, 0.84) * (st1 + st2) * twinkle * (u_light > 0.5 ? 0.2 : 0.9) * diskTrans;
+          // Razor-Sharp Incandescent Photon Ring at r_ph = 1.50 * ehR + Crimson Corona!
+          float photonDist = abs(minR - ehR * 1.50);
+          float photonRing = exp(-photonDist * 110.0) * (1.55 + u_warp * 0.85 + u_audio * 1.45);
+          float secondaryRing = exp(-abs(minR - ehR * 1.62) * 55.0) * 0.38;
+          float outerCorona = exp(-max(0.0, minR - ehR * 1.48) * 12.5) * (0.24 + u_audio * 0.28);
 
-          // Blazing Relativistic Photon Ring right at the Photon Sphere (r_ph = 1.5 * ehR)!
-          float photonDist = abs(minR - ehR * 1.52);
-          float photonRing = exp(-photonDist * 75.0) * (1.35 + u_warp * 0.8 + u_audio * 1.35);
-          float outerCorona = exp(-max(0.0, minR - ehR * 1.5) * 9.0) * (0.28 + u_audio * 0.25);
-          col += vec3(1.0, 0.92, 0.72) * photonRing;
-          col += vec3(0.96, 0.38, 0.54) * outerCorona;
+          col += vec3(1.0, 0.95, 0.80) * photonRing;
+          col += vec3(1.0, 0.72, 0.38) * secondaryRing;
+          col += vec3(0.95, 0.24, 0.48) * outerCorona;
         } else {
-          // PURE PITCH-BLACK EVENT HORIZON SHADOW! (Only front-side diskAccum in front of BH can cross over it!)
-          col = mix(vec3(0.004, 0.001, 0.005), vec3(0.08, 0.025, 0.065), u_light);
+          // ABYSSAL EVENT HORIZON SHADOW (Dark Mode) / Warm Velvet Eclipse (Light Mode)
+          vec2 ehGrad = uv / (ehR * 1.6);
+          vec3 lightEclipse = mix(vec3(0.22, 0.07, 0.16), vec3(0.38, 0.13, 0.24), clamp(length(ehGrad), 0.0, 1.0));
+          col = mix(vec3(0.003, 0.001, 0.004), lightEclipse, u_light);
         }
 
-        // Composite Front/Lensed Accretion Disk & Galaxy Arms
+        // Composite Front & Gravitationally-Lensed Accretion Disk
         col += diskAccum;
 
-        // Subtle Warp Streak Flash when jumping stations
+        // Subtle Warp Light-Streaks when jumping between stations
         if (u_warp > 0.01) {
           float ang = atan(uv.y, uv.x);
-          float streak = pow(hash(vec2(floor(ang * 48.0), 2.0)), 7.0);
-          col += vec3(1.0, 0.82, 0.60) * streak * u_warp * smoothstep(0.22, 0.9, length(uv)) * 0.4;
+          float streak = pow(hash(vec2(floor(ang * 52.0), 3.0)), 8.0);
+          col += vec3(1.0, 0.84, 0.62) * streak * u_warp * smoothstep(0.24, 0.92, length(uv)) * 0.42;
         }
 
         // 5D Tesseract Light-Chords when plunged inside the Event Horizon (u_dive > 0)!
         if (u_dive > 0.02) {
           vec2 tUV = (gl_FragCoord.xy - 0.5 * u_res) / min(u_res.x, u_res.y);
-          float gx = pow(abs(sin(tUV.x * 26.0 + u_time * 0.6)), 24.0);
-          float gy = pow(abs(sin(tUV.y * 26.0 - u_time * 0.4)), 24.0);
-          float diag = pow(abs(sin((tUV.x + tUV.y) * 18.0 + u_time * 0.8)), 30.0);
-          vec3 tessCol = vec3(1.0, 0.78, 0.38) * gx + vec3(0.98, 0.40, 0.60) * gy + vec3(0.28, 0.88, 0.70) * diag;
-          col = mix(col, col * 0.35 + tessCol * 0.55, u_dive * 0.85);
+          float gx = pow(abs(sin(tUV.x * 26.0 + u_time * 0.6)), 26.0);
+          float gy = pow(abs(sin(tUV.y * 26.0 - u_time * 0.4)), 26.0);
+          float diag = pow(abs(sin((tUV.x + tUV.y) * 18.0 + u_time * 0.8)), 32.0);
+          vec3 tessCol = vec3(1.0, 0.78, 0.38) * gx + vec3(0.98, 0.36, 0.58) * gy + vec3(0.24, 0.88, 0.70) * diag;
+          col = mix(col, col * 0.32 + tessCol * 0.58, u_dive * 0.85);
         }
 
-        // Smooth Filmic Tone Mapping
-        col = col / (1.0 + col * 0.28);
-        col = pow(max(col, 0.0), vec3(0.95));
+        // Crisp ACES-inspired Contrast Curve (preserves deep blacks & vibrant highlights!)
+        if (u_light < 0.5) {
+          col = (col * (2.35 * col + 0.04)) / (col * (2.25 * col + 0.52) + 0.09);
+        } else {
+          col = clamp(col / (1.0 + max(vec3(0.0), col - 0.85) * 0.45), 0.0, 1.0);
+        }
 
-        gl_FragColor = vec4(col, 1.0);
+        gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
       }
     `;
 

@@ -171,7 +171,7 @@ function initTrainJourney() {
         c.style.transform = "none";
         c.style.opacity = "1";
         c.style.zIndex = "";
-        c.classList.remove("orbit-satellite");
+        c.classList.remove("orbit-satellite", "dock-capsule");
       });
       const totalWidth = trackWorld.scrollWidth;
       trainController.maxX = Math.max(0, totalWidth - window.innerWidth);
@@ -195,6 +195,10 @@ function initTrainJourney() {
   function toggleOverview(forceState) {
     if (!trainController.galaxyMode) toggleGalaxyMode(true);
     trainController.overviewMode = typeof forceState === "boolean" ? forceState : !trainController.overviewMode;
+    if (!trainController.overviewMode) {
+      // Snap cleanly to nearest 45-deg station dock when returning from Overview!
+      trainController.targetOrbitAngle = Math.round(trainController.targetOrbitAngle / 45) * 45;
+    }
     overviewLabel.textContent = trainController.overviewMode ? "🛸 近景停靠" : "全景黑洞星系";
     if (bhEngine) bhEngine.triggerWarp(0.9);
   }
@@ -375,9 +379,9 @@ function initTrainJourney() {
 
       // 3D Tilted Elliptical Galactic Ring Coordinates around Gargantua!
       const ringCx = vw * 0.5;
-      const ringCy = vh * (0.265 + 0.215 * ov);
-      const rx = vw * (0.43 + 0.01 * ov);
-      const ry = vh * (0.19 + 0.11 * ov);
+      const ringCy = vh * (0.225 + 0.255 * ov);
+      const rx = vw * (0.38 + 0.05 * ov);
+      const ry = vh * (0.125 + 0.175 * ov);
       const tilt = -0.12; // Matches Gargantua's -7 deg roll!
       const cosT = Math.cos(tilt), sinT = Math.sin(tilt);
 
@@ -385,17 +389,19 @@ function initTrainJourney() {
 
       let activeIdx = 0;
       let maxFront = -Infinity;
+      carriages.forEach((_, idx) => {
+        const c = Math.cos(((idx * 45 + trainController.orbitAngle) * Math.PI) / 180);
+        if (c > maxFront) {
+          maxFront = c;
+          activeIdx = idx;
+        }
+      });
 
       carriages.forEach((car, idx) => {
         const deg = idx * 45 + trainController.orbitAngle;
         const rad = (deg * Math.PI) / 180;
         const sinA = Math.sin(rad);
         const cosA = Math.cos(rad);
-
-        if (cosA > maxFront) {
-          maxFront = cosA;
-          activeIdx = idx;
-        }
 
         const ex = rx * sinA;
         const ey = ry * cosA;
@@ -409,19 +415,33 @@ function initTrainJourney() {
         gx = gx * (1 - frontFocus) + (vw * 0.5) * frontFocus;
         gy = gy * (1 - frontFocus) + dockY * frontFocus;
 
-        const baseRingScale = 0.20 + 0.13 * ((cosA + 1) * 0.5);
-        const dockScale = car.classList.contains("locomotive") ? 0.76 : 0.80;
-        const scale = baseRingScale * ov + (baseRingScale * (1 - frontFocus) + dockScale * frontFocus) * (1 - ov);
-
-        const bankY = -sinA * 18 * (1 - frontFocus * 0.9);
-        const bankZ = (sinA * 3.5 - 6.8 * (1 - frontFocus)) * (ov * 0.6 + 0.4);
-
-        const opacity = ov > 0.5
-          ? 0.55 + 0.45 * ((cosA + 1) * 0.5)
-          : 0.36 + 0.38 * ((cosA + 1) * 0.5) + 0.26 * frontFocus;
-
-        const isSatellite = ov > 0.5 || frontFocus < 0.55;
+        const isSatellite = ov > 0.5 || idx !== activeIdx;
+        const isDockCapsule = ov < 0.42 && idx !== activeIdx;
         car.classList.toggle("orbit-satellite", isSatellite);
+        car.classList.toggle("dock-capsule", isDockCapsule);
+
+        let scale;
+        let bankY;
+        let bankZ;
+        let opacity;
+
+        if (isDockCapsule) {
+          // Crisp, readable luminous Galactic Station Capsule along the ring!
+          scale = 0.76 + 0.22 * ((cosA + 1) * 0.5);
+          bankY = 0;
+          bankZ = 0;
+          opacity = 0.62 + 0.36 * ((cosA + 1) * 0.5);
+        } else {
+          const baseRingScale = 0.21 + 0.13 * ((cosA + 1) * 0.5);
+          const dockScale = car.classList.contains("locomotive") ? 0.76 : 0.80;
+          scale = baseRingScale * ov + (baseRingScale * (1 - frontFocus) + dockScale * frontFocus) * (1 - ov);
+          bankY = -sinA * 18 * (1 - frontFocus * 0.9);
+          bankZ = (sinA * 3.5 - 6.8 * (1 - frontFocus)) * (ov * 0.6 + 0.4);
+          opacity = ov > 0.5
+            ? 0.58 + 0.42 * ((cosA + 1) * 0.5)
+            : 0.38 + 0.38 * ((cosA + 1) * 0.5) + 0.24 * frontFocus;
+        }
+
         car.style.zIndex = String(Math.round(10 + (cosA + 1) * 15 + frontFocus * 20));
         car.style.opacity = Math.min(1, opacity).toFixed(3);
         car.style.transform = `translate3d(${(gx - car.offsetWidth / 2).toFixed(1)}px, ${(gy - car.offsetHeight / 2).toFixed(1)}px, 0) perspective(1200px) rotateY(${bankY.toFixed(1)}deg) rotateZ(${bankZ.toFixed(1)}deg) scale(${scale.toFixed(3)})`;
@@ -561,12 +581,13 @@ function initCanvas() {
   resize();
   window.addEventListener("resize", resize);
 
-  for (let i = 0; i < 40; i++) {
+  for (let i = 0; i < 24; i++) {
     petals.push({
       angle: Math.random() * Math.PI * 2,
-      radFrac: 0.25 + Math.random() * 0.95,
-      speed: 0.003 + Math.random() * 0.005,
-      size: 2.0 + Math.random() * 3.0,
+      radFrac: 0.35 + Math.random() * 0.78,
+      speed: 0.0022 + Math.random() * 0.0035,
+      size: 2.2 + Math.random() * 2.4,
+      phase: Math.random() * Math.PI * 2,
       hue: HUES[i % HUES.length],
     });
   }
@@ -607,34 +628,45 @@ function initCanvas() {
 
       // Outer golden-rose elliptical railway ring
       ctx.beginPath();
-      ctx.setLineDash([10, 8]);
-      ctx.lineDashOffset = -(performance.now() * 0.025);
+      ctx.setLineDash([8, 10]);
+      ctx.lineDashOffset = -(performance.now() * 0.022);
       ctx.ellipse(0, 0, track.rx, track.ry, 0, 0, Math.PI * 2);
-      ctx.strokeStyle = "rgba(255, 198, 132, 0.34)";
-      ctx.lineWidth = 1.6;
+      ctx.strokeStyle = "rgba(255, 204, 136, 0.26)";
+      ctx.lineWidth = 1.25;
       ctx.stroke();
 
-      // Inner orchid-jade harmonic ring
+      // Inner orchid harmonic ring
       ctx.beginPath();
-      ctx.setLineDash([4, 10]);
-      ctx.lineDashOffset = performance.now() * 0.03;
-      ctx.ellipse(0, 0, track.rx * 0.95, track.ry * 0.92, 0, 0, Math.PI * 2);
-      ctx.strokeStyle = "rgba(206, 138, 255, 0.24)";
-      ctx.lineWidth = 1.2;
+      ctx.setLineDash([3, 12]);
+      ctx.lineDashOffset = performance.now() * 0.026;
+      ctx.ellipse(0, 0, track.rx * 0.96, track.ry * 0.93, 0, 0, Math.PI * 2);
+      ctx.strokeStyle = "rgba(255, 118, 168, 0.18)";
+      ctx.lineWidth = 1.0;
       ctx.stroke();
       ctx.setLineDash([]);
 
-      // Spiraling Galactic Stardust Motes orbiting & gently infalling toward Gargantua!
+      // Crisp 4-Point Twinkling Star-Sparks (✦) orbiting gently (ZERO blurry grey dots!)
+      const nowT = performance.now() * 0.003;
       petals.forEach((p) => {
         p.angle -= p.speed;
-        p.radFrac -= 0.0005;
-        if (p.radFrac < 0.16) p.radFrac = 1.15;
+        p.radFrac -= 0.00035;
+        if (p.radFrac < 0.28) p.radFrac = 1.08;
         const px = Math.sin(p.angle) * track.rx * p.radFrac;
         const py = Math.cos(p.angle) * track.ry * p.radFrac;
+        const tw = 0.55 + 0.45 * Math.sin(nowT + p.phase);
+        const r = p.size * (0.7 + 0.4 * tw);
+
+        ctx.save();
+        ctx.translate(px, py);
         ctx.beginPath();
-        ctx.arc(px, py, p.size * Math.min(1.1, p.radFrac), 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(${p.hue}, ${0.25 + 0.45 * p.radFrac})`;
+        ctx.moveTo(0, -r * 1.6);
+        ctx.quadraticCurveTo(0, 0, r * 1.6, 0);
+        ctx.quadraticCurveTo(0, 0, 0, r * 1.6);
+        ctx.quadraticCurveTo(0, 0, -r * 1.6, 0);
+        ctx.quadraticCurveTo(0, 0, 0, -r * 1.6);
+        ctx.fillStyle = `rgba(${p.hue}, ${(0.35 + 0.5 * tw).toFixed(2)})`;
         ctx.fill();
+        ctx.restore();
       });
 
       ctx.restore();
