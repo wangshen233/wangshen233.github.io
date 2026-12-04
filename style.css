@@ -185,81 +185,31 @@ body.galaxy-mode .train-consist {
 
 body.galaxy-mode .carriage {
   position: absolute;
-  left: 50%;
-  top: 50%;
+  left: 0;
+  top: 0;
   pointer-events: auto;
   transform-origin: center center;
   will-change: transform, opacity;
+  contain: layout style;
 }
 
-body.galaxy-mode .carriage.tail-deck {
-  backdrop-filter: none;
+body.galaxy-mode .carriage *,
+body.galaxy-mode .boat-bubble,
+body.galaxy-mode .pano-cover-caption {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
 }
 
 body.galaxy-mode .carriage.orbit-satellite {
   cursor: pointer;
 }
 
+body.galaxy-mode .carriage.orbit-satellite .sheen-frame::after {
+  animation-play-state: paused;
+}
+
 body.galaxy-mode .carriage.orbit-satellite:hover {
   border-color: #ffd166;
-  box-shadow: 0 0 36px rgba(255, 190, 108, 0.55);
-}
-
-/* Sleek Luminous Galactic Station Capsules in Dock View (keeps Black Hole & Milky Way 100% unobstructed!) */
-body.galaxy-mode .carriage.dock-capsule {
-  width: max-content !important;
-  height: auto !important;
-  padding: 7px 14px !important;
-  border-radius: 999px !important;
-  background: rgba(18, 7, 17, 0.76) !important;
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  border: 1.5px solid color-mix(in srgb, var(--car-c1) 68%, rgba(255, 255, 255, 0.22)) !important;
-  box-shadow:
-    0 10px 28px rgba(0, 0, 0, 0.6),
-    0 0 22px color-mix(in srgb, var(--car-c1) 30%, transparent) !important;
-}
-
-[data-theme="light"] body.galaxy-mode .carriage.dock-capsule {
-  background: rgba(255, 248, 251, 0.86) !important;
-  box-shadow:
-    0 8px 24px rgba(152, 74, 96, 0.18),
-    0 0 18px color-mix(in srgb, var(--car-c1) 24%, transparent) !important;
-}
-
-body.galaxy-mode .carriage.dock-capsule .car-roof-trim,
-body.galaxy-mode .carriage.dock-capsule .pantograph,
-body.galaxy-mode .carriage.dock-capsule .headlight-lamp,
-body.galaxy-mode .carriage.dock-capsule .headlight-cone,
-body.galaxy-mode .carriage.dock-capsule .loco-split,
-body.galaxy-mode .carriage.dock-capsule .obs-pano-stack,
-body.galaxy-mode .carriage.dock-capsule .cargo-interior,
-body.galaxy-mode .carriage.dock-capsule .lounge-interior,
-body.galaxy-mode .carriage.dock-capsule .waist-stripe,
-body.galaxy-mode .carriage.dock-capsule .undercarriage,
-body.galaxy-mode .carriage.dock-capsule .open-wake-zone,
-body.galaxy-mode .carriage.dock-capsule .tail-astrolabe-dial,
-body.galaxy-mode .carriage.dock-capsule .tail-cabin-body,
-body.galaxy-mode .carriage.dock-capsule .cab-meta,
-body.galaxy-mode .carriage.dock-capsule .filter-bar,
-body.galaxy-mode .carriage.dock-capsule .lounge-hint,
-body.galaxy-mode .carriage.dock-capsule .repo-metric-pill {
-  display: none !important;
-}
-
-body.galaxy-mode .carriage.tail-deck.dock-capsule .tail-cabin {
-  display: contents;
-}
-
-body.galaxy-mode .carriage.dock-capsule .car-header-bar {
-  padding-bottom: 0;
-  border-bottom: none;
-  gap: 10px;
-  white-space: nowrap;
-}
-
-body.galaxy-mode .carriage.dock-capsule .roll-dest {
-  font-size: 12px;
 }
 
 #ambient-canvas {

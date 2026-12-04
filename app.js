@@ -111,7 +111,7 @@ function applyTheme(mode) {
 const trainController = {
   galaxyMode: true,
   overviewMode: false,
-  orbitAngle: 22,       // Dramatic initial 22° glide into Station 00!
+  orbitAngle: -16,      // Smooth initial glide into Station 00 without 359° wrap!
   targetOrbitAngle: 0,
   overviewBlend: 0,
   targetX: 0,
@@ -148,6 +148,14 @@ function initTrainJourney() {
   const carriages = Array.from(document.querySelectorAll(".carriage"));
   const stopNodes = Array.from(document.querySelectorAll(".station-node"));
   const topNavBtns = Array.from(document.querySelectorAll(".hud-quick-nav button"));
+  let carDims = carriages.map(() => ({ w: 960, h: 520 }));
+
+  function cacheCarriageDimensions() {
+    carDims = carriages.map((c) => ({
+      w: c.offsetWidth || 960,
+      h: c.offsetHeight || 520,
+    }));
+  }
 
   function recalcBounds() {
     trainController.isMobile = window.innerWidth <= 960;
@@ -159,11 +167,13 @@ function initTrainJourney() {
         c.style.transform = "none";
         c.style.opacity = "1";
         c.style.zIndex = "";
+        c.classList.remove("orbit-satellite");
       });
       trainController.maxX = Math.max(1, viewport.scrollWidth - viewport.clientWidth);
     } else if (trainController.galaxyMode) {
       document.body.classList.remove("mobile-bh");
       document.body.classList.add("galaxy-mode");
+      cacheCarriageDimensions();
     } else {
       document.body.classList.remove("mobile-bh");
       document.body.classList.remove("galaxy-mode");
@@ -171,7 +181,7 @@ function initTrainJourney() {
         c.style.transform = "none";
         c.style.opacity = "1";
         c.style.zIndex = "";
-        c.classList.remove("orbit-satellite", "dock-capsule");
+        c.classList.remove("orbit-satellite");
       });
       const totalWidth = trackWorld.scrollWidth;
       trainController.maxX = Math.max(0, totalWidth - window.innerWidth);
@@ -345,129 +355,140 @@ function initTrainJourney() {
     }
   });
 
-  // Main 60fps Loop
+  // Main Frame-Rate-Independent Silky-Smooth Loop (60Hz / 120Hz / 165Hz)
   let prevX = 0;
-  function animate() {
+  let lastFrameTs = performance.now();
+  let prevActiveIdx = -1;
+  let prevSpeedStr = "";
+
+  function animate(nowTs) {
+    const dt = Math.min(0.05, Math.max(0.001, ((nowTs || performance.now()) - lastFrameTs) * 0.001));
+    lastFrameTs = nowTs || performance.now();
+    const smoothOrbit = 1 - Math.exp(-(dragging ? 15.0 : 8.5) * dt);
+    const smoothOv = 1 - Math.exp(-6.5 * dt);
     const isLight = document.documentElement.getAttribute("data-theme") === "light";
 
     if (trainController.galaxyMode && !trainController.isMobile) {
-      // Auto-revolve slowly when in Full Galaxy Overview Mode!
       if (trainController.overviewMode && !dragging) {
-        trainController.targetOrbitAngle -= 0.16;
+        trainController.targetOrbitAngle -= 9.6 * dt;
       }
 
       const prevAngle = trainController.orbitAngle;
-      trainController.orbitAngle += (trainController.targetOrbitAngle - trainController.orbitAngle) * 0.088;
-      trainController.overviewBlend += ((trainController.overviewMode ? 1 : 0) - trainController.overviewBlend) * 0.085;
+      trainController.orbitAngle += (trainController.targetOrbitAngle - trainController.orbitAngle) * smoothOrbit;
+      trainController.overviewBlend += ((trainController.overviewMode ? 1 : 0) - trainController.overviewBlend) * smoothOv;
 
       const ov = trainController.overviewBlend;
       const vw = window.innerWidth;
       const vh = window.innerHeight;
 
-      // Render Relativistic Gargantua Black Hole + 4-Arm Spiral Galaxy (with Web Audio FFT energy!)
       const audioEnergy = window.stationRadio ? window.stationRadio.getAudioEnergy() : 0;
       if (bhEngine) {
+        const angVel = Math.abs(trainController.orbitAngle - prevAngle) / Math.max(0.008, dt);
         bhEngine.setOrbitState({
           angleDeg: -trainController.orbitAngle,
-          warp: Math.min(1.0, Math.abs(trainController.orbitAngle - prevAngle) * 0.09),
-          overview: trainController.overviewMode,
+          warp: Math.min(0.85, angVel * 0.0032),
+          overview: ov,
           isLight,
           audioEnergy,
+          dt,
         });
         bhEngine.renderFrame();
       }
 
-      // 3D Tilted Elliptical Galactic Ring Coordinates around Gargantua!
+      // 100% Continuous C-infinity 3D Elliptical Galactic Ring (ZERO discrete pops, ZERO reflows!)
       const ringCx = vw * 0.5;
-      const ringCy = vh * (0.225 + 0.255 * ov);
-      const rx = vw * (0.38 + 0.05 * ov);
-      const ry = vh * (0.125 + 0.175 * ov);
-      const tilt = -0.12; // Matches Gargantua's -7 deg roll!
+      const ringCy = vh * (0.255 + 0.225 * ov);
+      const rx = vw * (0.44 - 0.01 * ov);
+      const ry = vh * (0.165 + 0.135 * ov);
+      const tilt = -0.13;
       const cosT = Math.cos(tilt), sinT = Math.sin(tilt);
 
       window.__orbitTrack = { cx: ringCx, cy: ringCy, rx, ry, tilt, active: true, rotDeg: trainController.orbitAngle };
 
       let activeIdx = 0;
       let maxFront = -Infinity;
-      carriages.forEach((_, idx) => {
-        const c = Math.cos(((idx * 45 + trainController.orbitAngle) * Math.PI) / 180);
-        if (c > maxFront) {
-          maxFront = c;
-          activeIdx = idx;
-        }
-      });
 
-      carriages.forEach((car, idx) => {
+      for (let idx = 0; idx < carriages.length; idx++) {
+        const car = carriages[idx];
+        const dim = carDims[idx];
         const deg = idx * 45 + trainController.orbitAngle;
         const rad = (deg * Math.PI) / 180;
         const sinA = Math.sin(rad);
         const cosA = Math.cos(rad);
+
+        if (cosA > maxFront) {
+          maxFront = cosA;
+          activeIdx = idx;
+        }
 
         const ex = rx * sinA;
         const ey = ry * cosA;
         let gx = ringCx + (ex * cosT - ey * sinT);
         let gy = ringCy + (ex * sinT + ey * cosT);
 
-        // Front docked carriage settles cleanly at lower-center (y ~ 66.5vh) at 0.76x–0.80x scale,
-        // leaving 100% of Gargantua's Pitch-Black Event Horizon & Upper Lensing Halo clear above!
-        const frontFocus = Math.pow(Math.max(0, cosA), 5.5) * (1 - ov);
-        const dockY = vh * 0.665;
-        gx = gx * (1 - frontFocus) + (vw * 0.5) * frontFocus;
-        gy = gy * (1 - frontFocus) + dockY * frontFocus;
+        // Smooth Hermite focus curve (cos 45° = 0.707 stays cleanly on the side wings; zero center stacking!)
+        const rawFront = Math.max(0, (cosA - 0.68) / 0.32);
+        const smoothFront = rawFront * rawFront * (3 - 2 * rawFront);
+        const frontFocus = Math.pow(smoothFront, 2.2) * (1 - ov);
 
-        const isSatellite = ov > 0.5 || idx !== activeIdx;
-        const isDockCapsule = ov < 0.42 && idx !== activeIdx;
-        car.classList.toggle("orbit-satellite", isSatellite);
-        car.classList.toggle("dock-capsule", isDockCapsule);
+        const dockY = vh * 0.668;
+        gx += (vw * 0.5 - gx) * frontFocus;
+        gy += (dockY - gy) * frontFocus;
 
-        let scale;
-        let bankY;
-        let bankZ;
-        let opacity;
+        const depth01 = (cosA + 1) * 0.5;
+        const baseRingScale = (0.175 + 0.11 * depth01) * (1 - ov) + (0.205 + 0.125 * depth01) * ov;
+        const dockScale = idx === 0 ? 0.76 : 0.80;
+        const scale = baseRingScale + (dockScale - baseRingScale) * frontFocus;
 
-        if (isDockCapsule) {
-          // Crisp, readable luminous Galactic Station Capsule along the ring!
-          scale = 0.76 + 0.22 * ((cosA + 1) * 0.5);
-          bankY = 0;
-          bankZ = 0;
-          opacity = 0.62 + 0.36 * ((cosA + 1) * 0.5);
-        } else {
-          const baseRingScale = 0.21 + 0.13 * ((cosA + 1) * 0.5);
-          const dockScale = car.classList.contains("locomotive") ? 0.76 : 0.80;
-          scale = baseRingScale * ov + (baseRingScale * (1 - frontFocus) + dockScale * frontFocus) * (1 - ov);
-          bankY = -sinA * 18 * (1 - frontFocus * 0.9);
-          bankZ = (sinA * 3.5 - 6.8 * (1 - frontFocus)) * (ov * 0.6 + 0.4);
-          opacity = ov > 0.5
-            ? 0.58 + 0.42 * ((cosA + 1) * 0.5)
-            : 0.38 + 0.38 * ((cosA + 1) * 0.5) + 0.24 * frontFocus;
+        const bankY = -sinA * 18 * (1 - frontFocus * 0.92);
+        const bankZ = (sinA * 3.5 - 6.5 * (1 - frontFocus)) * (0.4 + 0.6 * ov);
+
+        const dockBgOpacity = 0.14 + 0.30 * depth01 + 0.56 * frontFocus;
+        const ovOpacity = 0.56 + 0.44 * depth01;
+        const opacity = dockBgOpacity * (1 - ov) + ovOpacity * ov;
+
+        const isSatellite = ov > 0.5 || frontFocus < 0.62;
+        if (car._lastSat !== isSatellite) {
+          car._lastSat = isSatellite;
+          car.classList.toggle("orbit-satellite", isSatellite);
         }
 
-        car.style.zIndex = String(Math.round(10 + (cosA + 1) * 15 + frontFocus * 20));
+        const zVal = Math.round(10 + depth01 * 30 + frontFocus * 25);
+        if (car._lastZ !== zVal) {
+          car._lastZ = zVal;
+          car.style.zIndex = String(zVal);
+        }
+
         car.style.opacity = Math.min(1, opacity).toFixed(3);
-        car.style.transform = `translate3d(${(gx - car.offsetWidth / 2).toFixed(1)}px, ${(gy - car.offsetHeight / 2).toFixed(1)}px, 0) perspective(1200px) rotateY(${bankY.toFixed(1)}deg) rotateZ(${bankZ.toFixed(1)}deg) scale(${scale.toFixed(3)})`;
-        car.style.left = "0px";
-        car.style.top = "0px";
-      });
+        car.style.transform = `translate3d(${(gx - dim.w * 0.5).toFixed(2)}px, ${(gy - dim.h * 0.5).toFixed(2)}px, 0) perspective(1200px) rotateY(${bankY.toFixed(2)}deg) rotateZ(${bankZ.toFixed(2)}deg) scale(${scale.toFixed(4)})`;
+      }
 
       let normDeg = (((-trainController.orbitAngle) % 360) + 360) % 360;
       if (normDeg > 359.4) normDeg = 0;
       window.__activeCarIndex = activeIdx;
-      const ratio = activeIdx / 7;
       const wheelDeg = (normDeg * 5) % 360;
-      trackWorld.style.setProperty("--wheel-deg", `${wheelDeg}deg`);
-      document.documentElement.style.setProperty("--compass-deg", `${normDeg}deg`);
+      trackWorld.style.setProperty("--wheel-deg", `${wheelDeg.toFixed(1)}deg`);
+      document.documentElement.style.setProperty("--compass-deg", `${normDeg.toFixed(1)}deg`);
       window.__trainVelocity = (trainController.orbitAngle - prevAngle) * -8;
 
-      progressFill.style.width = `calc((100% - 48px) * ${ratio.toFixed(4)})`;
-      miniMarker.style.left = `calc(24px + (100% - 48px) * ${ratio.toFixed(4)})`;
-      speedEl.textContent = `GALAXY · ${String(Math.round(normDeg)).padStart(3, "0")}°`;
+      const contRatio = normDeg <= 315 ? normDeg / 315 : Math.max(0, 1 - (normDeg - 315) / 45);
+      progressFill.style.width = `calc((100% - 48px) * ${contRatio.toFixed(4)})`;
+      miniMarker.style.left = `calc(24px + (100% - 48px) * ${contRatio.toFixed(4)})`;
 
-      stopNodes.forEach((n, idx) => n.classList.toggle("active", idx === activeIdx));
-    window.__activeCarIndex = activeIdx;
-      topNavBtns.forEach((b) => {
-        const stop = Number(b.getAttribute("data-stop"));
-        b.classList.toggle("active", stop === 1 ? (activeIdx >= 1 && activeIdx <= 4) : stop === activeIdx);
-      });
+      const nextSpeedStr = `GALAXY · ${String(Math.round(normDeg)).padStart(3, "0")}°`;
+      if (nextSpeedStr !== prevSpeedStr) {
+        prevSpeedStr = nextSpeedStr;
+        speedEl.textContent = nextSpeedStr;
+      }
+
+      if (activeIdx !== prevActiveIdx) {
+        prevActiveIdx = activeIdx;
+        stopNodes.forEach((n, idx) => n.classList.toggle("active", idx === activeIdx));
+        topNavBtns.forEach((b) => {
+          const stop = Number(b.getAttribute("data-stop"));
+          b.classList.toggle("active", stop === 1 ? (activeIdx >= 1 && activeIdx <= 4) : stop === activeIdx);
+        });
+      }
 
       requestAnimationFrame(animate);
       return;

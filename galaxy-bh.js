@@ -36,11 +36,17 @@ class BlackHoleGalaxyEngine {
     });
   }
 
-  setOrbitState({ angleDeg = 0, warp = 0, overview = false, isLight = false, audioEnergy = 0 }) {
+  setOrbitState({ angleDeg = 0, warp = 0, overview = 0, isLight = false, audioEnergy = 0, dt = 0.016 }) {
     this.rot = (angleDeg * Math.PI) / 180;
     this.warp = Math.max(this.warp, warp);
-    this.targetOverview = overview ? 1.0 : 0.0;
+    if (typeof overview === "number") {
+      this.overview = overview;
+      this.targetOverview = overview;
+    } else {
+      this.targetOverview = overview ? 1.0 : 0.0;
+    }
     this.isLight = isLight;
+    this.dt = dt;
     this.audio = this.audio * 0.82 + audioEnergy * 0.18;
   }
 
@@ -65,9 +71,11 @@ class BlackHoleGalaxyEngine {
   }
 
   resize() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.65);
-    this.w = this.canvas.width = Math.max(1, Math.floor(window.innerWidth * dpr));
-    this.h = this.canvas.height = Math.max(1, Math.floor(window.innerHeight * dpr));
+    // Cap shader internal width at 1560px (1.0 DPR ceiling) for locked 60-144fps silky performance!
+    const maxScale = Math.min(1.0, 1560 / Math.max(1, window.innerWidth));
+    const scale = Math.min(window.devicePixelRatio || 1, 1.05) * maxScale;
+    this.w = this.canvas.width = Math.max(1, Math.floor(window.innerWidth * scale));
+    this.h = this.canvas.height = Math.max(1, Math.floor(window.innerHeight * scale));
     if (this.gl) {
       this.gl.viewport(0, 0, this.w, this.h);
     }
@@ -123,11 +131,19 @@ class BlackHoleGalaxyEngine {
         );
       }
 
-      float fbm(vec2 p) {
+      // Ultra-fast 2-octave FBM for inner raymarch loop (cuts GPU ALU by 60%!)
+      float fbm2(vec2 p) {
+        float v = 0.55 * noise(p);
+        p = mat2(0.8, 0.6, -0.6, 0.8) * p * 2.08 + vec2(3.1, 5.7);
+        return v + 0.32 * noise(p);
+      }
+
+      // Clean 3-octave FBM for background nebula (executed only once per pixel!)
+      float fbm3(vec2 p) {
         float v = 0.0;
         float a = 0.5;
         mat2 m = mat2(0.8, 0.6, -0.6, 0.8);
-        for (int i = 0; i < 5; i++) {
+        for (int i = 0; i < 3; i++) {
           v += a * noise(p);
           p = m * p * 2.04 + vec2(3.1, 5.7);
           a *= 0.5;
@@ -193,7 +209,7 @@ class BlackHoleGalaxyEngine {
           vec3 lCol = mix(skyBot, skyMid, smoothstep(0.0, 0.52, vGrad));
           lCol = mix(lCol, skyTop, smoothstep(0.50, 1.0, vGrad));
 
-          float cloud = fbm(sph * vec2(2.4, 3.6) + vec2(u_time * 0.012, 0.0));
+          float cloud = fbm3(sph * vec2(2.4, 3.6) + vec2(u_time * 0.012, 0.0));
           float ribbon = exp(-abs(galLat) * 4.5) * cloud;
           lCol = mix(lCol, vec3(0.99, 0.74, 0.83), ribbon * 0.42);
           lCol = mix(lCol, vec3(1.0, 0.82, 0.58), exp(-abs(galLat + 0.12) * 6.0) * cloud * 0.32);
@@ -211,9 +227,9 @@ class BlackHoleGalaxyEngine {
         // Grand Diagonal Milky Way Star-River + Dark Cosmic Dust Rift!
         float mwBand = exp(-abs(galLat) * 4.2);
         float mwWide = exp(-abs(galLat) * 1.9);
-        float n1 = fbm(sph * vec2(3.2, 4.5) + vec2(0.0, u_time * 0.008));
-        float n2 = fbm(sph * vec2(6.8, 8.2) - vec2(u_time * 0.01, 1.4));
-        float dustRift = smoothstep(0.36, 0.68, fbm(sph * vec2(5.2, 7.5) + vec2(2.3, 0.6)));
+        float n1 = fbm3(sph * vec2(3.2, 4.5) + vec2(0.0, u_time * 0.008));
+        float n2 = fbm2(sph * vec2(6.8, 8.2) - vec2(u_time * 0.01, 1.4));
+        float dustRift = smoothstep(0.36, 0.68, fbm2(sph * vec2(5.2, 7.5) + vec2(2.3, 0.6)));
 
         // Spatially separated jewel-toned nebulae (NO muddy RGB overlap!)
         vec3 nebSakura = vec3(0.92, 0.22, 0.52);   // Vivid Crimson-Sakura
@@ -281,7 +297,7 @@ class BlackHoleGalaxyEngine {
         vec3 diskAccum = vec3(0.0);
         float diskTrans = 1.0;
 
-        for (int i = 0; i < 80; i++) {
+        for (int i = 0; i < 54; i++) {
           vec3 prevPos = pos;
           float r2 = dot(pos, pos);
           float r = sqrt(r2);
@@ -292,7 +308,7 @@ class BlackHoleGalaxyEngine {
             break;
           }
 
-          float dt = clamp(0.020 + 0.066 * (r - ehR), 0.015, 0.155);
+          float dt = clamp(0.024 + 0.095 * (r - ehR), 0.018, 0.22);
           vec3 acc = -grCoeff * h2 * pos / (r2 * r2 * r + 1e-5);
           vel = normalize(vel + acc * dt);
           pos += vel * dt;
@@ -305,24 +321,21 @@ class BlackHoleGalaxyEngine {
             float phi = atan(hit.z, hit.x);
 
             // A) Iconic Wide-Winged Gargantua Accretion Disk (0.255 < dR < 2.25)
-            // Front disk stretches wide horizontally; rear lensed arch stays a tight circular Einstein halo!
             if (dR > 0.255 && dR < 2.25) {
               float maxR = hit.z > 0.05 ? mix(2.25, 0.92, smoothstep(0.0, 0.35, hit.z)) : 2.25;
               if (dR < maxR) {
                 float normR = (dR - 0.255) / (maxR - 0.255);
                 float radialEnv = smoothstep(0.0, 0.045, normR) * pow(1.0 - normR, 1.95);
 
-                // Fine Keplerian Plasma Filaments & Concentric Relativistic Threads
-                float spin = u_time * (2.8 + u_warp * 3.0) + u_rot * 1.6;
+                float spin = u_time * (2.6 + u_warp * 2.4) + u_rot * 1.6;
                 float kepler = phi * 2.0 + 18.0 / sqrt(dR) - spin;
-                float fineThreads = 0.55 + 0.45 * sin(pow(dR, 0.62) * 145.0 - u_time * 4.2 + noise(vec2(dR * 18.0, phi * 3.0)) * 2.4);
-                float spiralWisps = fbm(vec2(dR * 14.0, kepler * 0.62));
-                float emit = radialEnv * (0.40 + 0.95 * spiralWisps) * (0.52 + 0.58 * fineThreads);
+                float fineThreads = 0.55 + 0.45 * sin(pow(dR, 0.62) * 145.0 - u_time * 4.0 + noise(vec2(dR * 16.0, phi * 3.0)) * 2.2);
+                float spiralWisps = fbm2(vec2(dR * 14.0, kepler * 0.62));
+                float emit = radialEnv * (0.42 + 0.92 * spiralWisps) * (0.52 + 0.58 * fineThreads);
 
-                // True Relativistic Beaming & Color Shift (Solar Gold <-> Ruby Magenta, 0% mud!)
                 float beamFactor = -hit.x / (dR + 0.001);
                 float intensityBoost = clamp(1.06 + 0.54 * beamFactor, 0.58, 1.72);
-                emit *= intensityBoost * (1.45 + u_warp * 0.55 + u_audio * 1.25);
+                emit *= intensityBoost * (1.45 + u_warp * 0.5 + u_audio * 1.25);
 
                 vec3 appCol = mix(vec3(1.0, 0.98, 0.90), vec3(1.0, 0.76, 0.28), smoothstep(0.0, 0.30, normR));
                 appCol = mix(appCol, vec3(1.0, 0.42, 0.40), smoothstep(0.28, 0.82, normR));
@@ -337,22 +350,21 @@ class BlackHoleGalaxyEngine {
               }
             }
 
-            // B) Clean Outer Galactic Star-Ring (1.18 < dR < 2.55, concentrated in Overview Mode, ZERO muddy fog!)
+            // B) Clean Outer Galactic Star-Ring (1.18 < dR < 2.55, ultra-lightweight!)
             if (dR > 1.18 && dR < 2.55) {
               float gNorm = (dR - 1.18) / (2.55 - 1.18);
               float galEnv = smoothstep(0.0, 0.18, gNorm) * pow(1.0 - gNorm, 2.4);
               float armPhase = phi * 4.0 + 7.2 * log(dR) - u_time * 0.32 - u_rot * 2.0;
               float arm = pow(0.5 + 0.5 * cos(armPhase), 3.6);
-              vec3 ringStars = starField(hit.xz + vec2(u_time * 0.006), 22.0, 0.80) * (0.4 + 1.2 * arm);
               vec3 armCol = mix(vec3(0.96, 0.32, 0.58), vec3(0.72, 0.28, 0.96), 0.5 + 0.5 * sin(phi * 2.0));
               armCol = mix(armCol, vec3(1.0, 0.80, 0.42), arm * 0.5);
 
-              float visScale = mix(0.28, 0.72, u_overview);
-              diskAccum += (armCol * arm * 0.42 + ringStars * 1.35) * galEnv * visScale * diskTrans;
+              float visScale = mix(0.26, 0.68, u_overview);
+              diskAccum += armCol * arm * 0.48 * galEnv * visScale * diskTrans;
             }
           }
 
-          if (r > 3.8) break;
+          if (r > 3.7) break;
         }
 
         vec3 col = vec3(0.0);
@@ -460,9 +472,10 @@ class BlackHoleGalaxyEngine {
 
   renderFrame() {
     const t = (performance.now() - this.startTime) * 0.001;
-    this.overview += (this.targetOverview - this.overview) * 0.085;
-    this.dive += (this.targetDive - this.dive) * 0.085;
-    this.warp *= 0.93;
+    const k = 1 - Math.exp(-7.0 * (this.dt || 0.016));
+    this.overview += (this.targetOverview - this.overview) * k;
+    this.dive += (this.targetDive - this.dive) * k;
+    this.warp *= Math.pow(0.015, this.dt || 0.016);
 
     if (this.gl) {
       const gl = this.gl;
