@@ -283,9 +283,9 @@ body.galaxy-mode .carriage.orbit-satellite:hover {
 }
 
 .hud-inner {
-  max-width: 1380px;
+  max-width: 1420px;
   margin: 0 auto;
-  padding: 7px 14px;
+  padding: 6px 14px;
   border-radius: 999px;
   background: var(--hud-glass);
   backdrop-filter: blur(16px);
@@ -295,8 +295,9 @@ body.galaxy-mode .carriage.orbit-satellite:hover {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
   pointer-events: auto;
+  white-space: nowrap;
 }
 
 .brand-btn {
@@ -342,10 +343,11 @@ body.galaxy-mode .carriage.orbit-satellite:hover {
   border: none;
   background: transparent;
   color: var(--sub);
-  font-size: 12.5px;
-  padding: 5px 10px;
+  font-size: 12px;
+  padding: 5px 8px;
   border-radius: 999px;
   cursor: pointer;
+  white-space: nowrap;
   transition: color 0.2s, background 0.2s;
 }
 
@@ -400,14 +402,15 @@ body.galaxy-mode .carriage.orbit-satellite:hover {
 .hud-btn {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 5px 12px;
+  gap: 4px;
+  padding: 5px 10px;
   border-radius: 999px;
   border: 1px solid var(--border-subtle);
   background: var(--car-panel);
   color: var(--ink);
-  font-size: 12px;
+  font-size: 11.5px;
   text-decoration: none;
+  white-space: nowrap;
   cursor: pointer;
 }
 
@@ -1021,9 +1024,45 @@ body.ring-mode .carriage {
 .cab-meta {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 10px;
   font-size: 11px;
   color: var(--muted);
+}
+
+.wire-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(70, 224, 182, 0.38);
+  background: rgba(70, 224, 182, 0.1);
+  color: var(--accent-jade);
+  font-size: 10.5px;
+  cursor: pointer;
+  transition: background 0.2s ease, transform 0.18s ease;
+}
+
+.wire-pill:hover {
+  background: rgba(70, 224, 182, 0.2);
+  transform: translateY(-1px);
+}
+
+.wire-dot {
+  width: 6.5px;
+  height: 6.5px;
+  border-radius: 50%;
+  background: var(--accent-jade);
+  box-shadow: 0 0 8px var(--accent-jade);
+}
+
+.ticket-hud-btn {
+  border-color: rgba(255, 209, 102, 0.45);
+  color: var(--grad-3);
+}
+
+[data-theme="light"] .ticket-hud-btn {
+  color: var(--ink);
 }
 
 .scroll-hint {
@@ -2224,6 +2263,123 @@ body.ring-mode .carriage {
   background: rgba(255, 209, 102, 0.2);
 }
 
+.term-chip.chip-accent {
+  border-color: rgba(255, 107, 157, 0.58);
+  background: rgba(255, 107, 157, 0.16);
+  color: #ff9ebb;
+  font-weight: 700;
+}
+
+/* Commemorative Galactic Boarding Pass Printer Modal (0% Dark Blue!) */
+.ticket-window {
+  width: min(880px, 100%);
+  border-radius: 20px;
+  background: rgba(22, 11, 19, 0.95);
+  border: 1.5px solid rgba(255, 209, 102, 0.52);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.8), 0 0 54px rgba(255, 118, 158, 0.24);
+  overflow: hidden;
+}
+
+.ticket-tier-badge {
+  margin-left: 8px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+  background: rgba(70, 224, 182, 0.15);
+  border: 1px solid rgba(70, 224, 182, 0.45);
+  color: #46e0b6;
+}
+
+.ticket-tier-badge.root-unlocked {
+  background: linear-gradient(110deg, rgba(255, 209, 102, 0.26), rgba(255, 107, 157, 0.26));
+  border-color: #ffd166;
+  color: #ffd166;
+}
+
+.ticket-body {
+  padding: 16px 20px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.ticket-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.ticket-input-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(46, 25, 38, 0.88);
+  border: 1px solid rgba(255, 186, 148, 0.34);
+  font-size: 11px;
+  color: #ffd166;
+}
+
+.ticket-input-wrap input {
+  background: transparent;
+  border: none;
+  outline: none;
+  color: #fff5f8;
+  font-family: inherit;
+  font-size: 12.5px;
+  width: 150px;
+}
+
+.ticket-unlock-hint {
+  flex: 1;
+  min-width: 210px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px dashed rgba(203, 128, 255, 0.45);
+  background: rgba(203, 128, 255, 0.1);
+  color: #e8ccff;
+  font-size: 11px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.ticket-unlock-hint.unlocked {
+  border-style: solid;
+  border-color: rgba(70, 224, 182, 0.55);
+  background: rgba(70, 224, 182, 0.14);
+  color: #46e0b6;
+}
+
+.ticket-dl-btn {
+  padding: 7px 16px;
+  border-radius: 999px;
+  border: none;
+  background: linear-gradient(110deg, #ff6b9d, #ff9668, #ffd166);
+  color: #1c0f17;
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 6px 20px rgba(255, 122, 162, 0.4);
+}
+
+.ticket-canvas-stage {
+  border-radius: 16px;
+  padding: 8px;
+  background: rgba(12, 6, 11, 0.72);
+  border: 1px solid rgba(255, 188, 148, 0.24);
+}
+
+#ticket-canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 12px;
+}
+
 .term-input-row {
   display: flex;
   align-items: center;
@@ -2288,11 +2444,40 @@ body.ring-mode .carriage {
 .modal-body p, .modal-body li { color: var(--sub); font-size: 15px; line-height: 1.82; }
 
 @media (max-width: 960px) {
-  .hud-quick-nav, .speed-pill, .ring-mode-btn { display: none; }
+  .hud-quick-nav,
+  .speed-pill,
+  .ring-mode-btn,
+  #ring-mode-toggle,
+  .hud-actions > a.hud-btn,
+  .scroll-hint,
+  .wire-pill {
+    display: none;
+  }
+  .hud-inner { padding: 6px 11px; gap: 6px; }
+  .brand-btn { font-size: 12.5px; gap: 6px; padding: 2px 4px; }
+  .hud-compass-svg { width: 20px; height: 20px; }
+  .hud-actions { gap: 5px; }
+  .hud-btn { padding: 4px 8px; font-size: 11px; }
+  body.mobile-bh #cosmos-canvas { display: block; }
+  body.mobile-bh .world-viewport { background: transparent; }
+  body.mobile-bh .sky-layer,
+  body.mobile-bh .viaduct-layer,
+  body.mobile-bh .sea-foreground { display: none; }
   .world-viewport { overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; }
-  .train-track-world { position: relative; bottom: auto; padding: 76px 5vw 0; }
-  .carriage { height: calc(100vh - 168px); scroll-snap-align: center; }
+  .train-track-world { position: relative; bottom: auto; padding: 22vh 4vw 0; }
+  .carriage {
+    height: calc(100vh - 30vh);
+    scroll-snap-align: center;
+    overflow-y: auto;
+    justify-content: flex-start;
+    gap: 10px;
+  }
+  .undercarriage, .pantograph, .headlight-cone { display: none; }
   .locomotive, .obs-car, .cargo-car, .lounge-car, .tail-deck { width: 92vw; }
-  .loco-split, .driver-console, .obs-console-bar, .lounge-interior { grid-template-columns: 1fr; overflow-y: auto; }
+  .loco-split { display: flex; flex-direction: column; flex: none; gap: 10px; }
+  .driver-console, .obs-console-bar, .lounge-interior { grid-template-columns: 1fr; flex: none; }
+  .pano-cover-caption { left: 10px; bottom: 8px; padding: 4px 10px; max-width: 72%; }
+  .pano-cover-caption h1 { font-size: 13.5px; }
+  .pano-cover-caption p { display: none; }
   .station-node .label { display: none; }
 }

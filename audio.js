@@ -14,6 +14,7 @@ class FM233Radio {
     this.playing = false;
     this.channel = 0;
     this.volume = 0.55;
+    this.energy = 0;
     this.timers = [];
     this.activeNodes = [];
     this.rafId = null;
@@ -90,9 +91,47 @@ class FM233Radio {
 
   stop() {
     this.playing = false;
+    this.energy = 0;
     this.stopVoices();
     if (this.rafId) cancelAnimationFrame(this.rafId);
     if (this.onTick) this.onTick(new Uint8Array(16));
+  }
+
+  getAudioEnergy() {
+    return this.playing ? this.energy : 0;
+  }
+
+  playSfx(kind = "warp") {
+    if (!this.ctx || this.ctx.state !== "running") return;
+    const now = this.ctx.currentTime;
+    if (kind === "unlock") {
+      [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(f, now + i * 0.075);
+        g.gain.setValueAtTime(0.0001, now + i * 0.075);
+        g.gain.linearRampToValueAtTime(0.09, now + i * 0.075 + 0.015);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.075 + 0.55);
+        osc.connect(g);
+        g.connect(this.master);
+        osc.start(now + i * 0.075);
+        osc.stop(now + i * 0.075 + 0.6);
+      });
+    } else if (kind === "warp") {
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(392.0, now);
+      osc.frequency.exponentialRampToValueAtTime(587.33, now + 0.22);
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.linearRampToValueAtTime(0.055, now + 0.03);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.28);
+      osc.connect(g);
+      g.connect(this.master);
+      osc.start(now);
+      osc.stop(now + 0.3);
+    }
   }
 
   stopVoices() {
@@ -269,6 +308,10 @@ class FM233Radio {
     if (!this.playing || !this.analyser) return;
     const bins = new Uint8Array(this.analyser.frequencyBinCount);
     this.analyser.getByteFrequencyData(bins);
+    let sum = 0;
+    for (let i = 0; i < 16; i++) sum += bins[i] || 0;
+    const raw = sum / (16 * 255);
+    this.energy = this.energy * 0.8 + raw * 0.2;
     if (this.onTick) this.onTick(bins);
     this.rafId = requestAnimationFrame(() => this.loopVisualizer());
   }

@@ -32,10 +32,23 @@
     aimCurY: 0,
     hoveringBH: false,
     terminalOpen: false,
+    ticketOpen: false,
+    rootUnlocked: localStorage.getItem("station233-root") === "1",
     cmdHistory: [],
     histIdx: -1,
     colorCursor: 0,
   };
+
+  const STATION_TITLES = [
+    "00 先頭運転室 · CAB",
+    "01 海辺の工房 · TURB",
+    "02 星影の関所 · SENTINEL",
+    "03 黄金の契り · UPI",
+    "04 潮風の街角 · APPLE",
+    "05 全公開車庫 · CARGO",
+    "06 読書サロン · NOTES",
+    "07 茜色の海 · WAKE",
+  ];
 
   function stepRelativistic(px, py, vx, vy) {
     const r2 = px * px + py * py;
@@ -184,14 +197,79 @@
     if (cmd === "help") {
       appendTermHtml(`
         <div class="term-grid">
-          <div><code class="c-gold">whoami</code> — 查看驾驶室主人档案与工程信条</div>
+          <div><code class="c-gold">crackme</code> — 挑战 0x233 逆向关卡（输入 <code>key 0x??</code> 解锁鎏金 ROOT 乘车券）</div>
+          <div><code class="c-gold">ja4</code> — 拆解纯协议 TLS 1.3 ClientHello 指纹与 HTTP/2 帧结构</div>
           <div><code class="c-gold">sentinel</code> — 实时运行 Sentinel-rs 36 指令字节码虚拟机追踪</div>
-          <div><code class="c-gold">repos</code> — 列出当前实时同步的公开仓库与星标</div>
-          <div><code class="c-gold">ping</code> — 测试纯协议 TLS 1.3 / JA4 握手延迟</div>
+          <div><code class="c-gold">ticket</code> — 打开 233 系银河特等舱乘车券印票机（导出高清 PNG）</div>
+          <div><code class="c-gold">whoami</code> / <code class="c-gold">repos</code> / <code class="c-gold">ping</code> — 查看驾驶室档案、公开仓库与握手延迟</div>
           <div><code class="c-gold">slingshot</code> — 跃迁至「全景黑洞星系」并齐射四艘引力弹弓实验纸船</div>
-          <div><code class="c-gold">clear</code> / <code class="c-gold">exit</code> — 清屏 / 点火逃离黑洞事件视界</div>
+          <div><code class="c-gold">clear</code> / <code class="c-gold">exit</code> — 清屏 / 点火脱离黑洞事件视界</div>
         </div>
       `);
+    } else if (cmd === "ja4") {
+      appendTermHtml(`
+        <div class="term-card mono">
+          <div><span class="c-gold">[JA4 FINGERPRINT]</span> <code>t13d1516h2_8daaf6152771_e5627efa2ab1</code></div>
+          <div><span class="c-rose">├─ JA4_a :</span> <code>t13d1516h2</code> (TCP · TLS 1.3 · SNI=domain · 15 Ciphers · 16 Exts · ALPN=h2)</div>
+          <div><span class="c-jade">├─ JA4_b :</span> <code>8daaf6152771</code> (SHA256[:12] sorted cipher suites, GREASE 0x?a?a filtered)</div>
+          <div><span class="c-orchid">├─ JA4_c :</span> <code>e5627efa2ab1</code> (SHA256[:12] ext order + sig_algs 0403,0804,0401,0503)</div>
+          <div><span class="c-gold">└─ H2 FRM:</span> <code>SETTINGS[1:65536, 2:0, 4:6291456, 6:262144]</code> · <code>WINDOW_UPDATE=15663105</code> · 0 Chromium PID</div>
+        </div>
+      `);
+    } else if (cmd === "crackme") {
+      const statusBadge = state.rootUnlocked
+        ? `<span class="c-jade">[已解锁 ROOT 0xE9]</span>`
+        : `<span class="c-rose">[LOCKED · 等待输入 key]</span>`;
+      appendTermHtml(`
+        <div class="term-card mono">
+          <div><span class="c-gold">★ [CrackMe · 0x233]</span> Sentinel Gatekeeper Bytecode ${statusBadge}</div>
+          <div style="margin-top:6px;color:#f5dce6">
+            <code>0x00401233:  b0 ac        mov    al, 0xAC</code><br/>
+            <code>0x00401235:  c0 c0 04     rol    al, 0x04        ; 8-bit 循环左移 4 位</code><br/>
+            <code>0x00401238:  34 ??        xor    al, &lt;KEY&gt;       ; 令异或结果等于 0x23</code><br/>
+            <code>0x0040123a:  3c 23        cmp    al, 0x23</code><br/>
+            <code>0x0040123c:  74 08        je     unlock_root_cabin</code>
+          </div>
+          <div style="margin-top:6px"><span class="c-orchid">提示:</span> 输入 <code class="c-gold">key 0x??</code>（支持十六进制或十进制）提交答案，点亮鎏金 ROOT 乘车券！</div>
+        </div>
+      `);
+    } else if (cmd.startsWith("key ") || /^0x[0-9a-f]+$/.test(cmd) || cmd === "233") {
+      const arg = cmd.startsWith("key ") ? cmd.slice(4).trim() : cmd;
+      const val = arg.startsWith("0x") ? parseInt(arg, 16) : parseInt(arg, 10);
+      if (Number.isNaN(val) || val < 0 || val > 255) {
+        appendTermHtml(`<div class="term-line c-rose">[ERR] 请输入单字节密钥 (0x00–0xFF)，例如 <code>key 0x80</code></div>`);
+        return;
+      }
+      const rol = ((0xAC << 4) | (0xAC >> 4)) & 0xFF;
+      const res = (rol ^ val) & 0xFF;
+      const hexIn = "0x" + val.toString(16).toUpperCase().padStart(2, "0");
+      const hexOut = "0x" + res.toString(16).toUpperCase().padStart(2, "0");
+
+      if (res === 0x23) {
+        state.rootUnlocked = true;
+        localStorage.setItem("station233-root", "1");
+        window.stationRadio?.playSfx?.("unlock");
+        window.bhEngine?.triggerWarp?.(1.35);
+        syncTicketUnlockUI();
+        appendTermHtml(`
+          <div class="term-card mono" style="border-left-color:#46e0b6">
+            <div><span class="c-jade">✓ [ZF=1 · ACCESS GRANTED]</span> <code>0xCA ^ ${hexIn} (${val}) == 0x23</code>！</div>
+            <div>已解锁 <strong class="c-gold">★ ROOT 0xE9 (NO.233) 鎏金逆向特等舱</strong> 权限与专属印章！</div>
+            <div style="margin-top:8px">
+              <button type="button" class="term-exit-btn" data-open-ticket="1">🎟️ 立即印制鎏金 ROOT 0xE9 纪念乘车券 →</button>
+            </div>
+          </div>
+        `);
+      } else {
+        appendTermHtml(`
+          <div class="term-line mono c-rose">
+            ✗ [ZF=0 · CMP FAILED] <code>0xAC ROL 4 = 0xCA</code> → <code>0xCA ^ ${hexIn} = ${hexOut} != 0x23</code>，再算算？
+          </div>
+        `);
+      }
+    } else if (cmd === "ticket" || cmd === "pass") {
+      closeTerminal();
+      openTicketModal();
     } else if (cmd === "whoami") {
       const stars = document.getElementById("stat-stars")?.textContent || "283";
       const forks = document.getElementById("stat-forks")?.textContent || "305";
@@ -264,6 +342,291 @@
   }
 
   /* ==========================================================================
+     Commemorative HD Galactic Boarding Pass Printer (1040×420 Canvas, 0% Dark Blue!)
+     ========================================================================== */
+  function syncTicketUnlockUI() {
+    const badge = document.getElementById("ticket-tier-badge");
+    const hintBtn = document.getElementById("ticket-crackme-jump");
+    if (badge) {
+      badge.textContent = state.rootUnlocked ? "★ ROOT 0xE9 · 鎏金逆向特等舱" : "CLASS A · 展望特等席";
+      badge.classList.toggle("root-unlocked", state.rootUnlocked);
+    }
+    if (hintBtn) {
+      hintBtn.classList.toggle("unlocked", state.rootUnlocked);
+      hintBtn.innerHTML = state.rootUnlocked
+        ? "✓ 已通过 <code>0xAC ROL 4 ^ 0xE9 == 0x23</code> 验证 · 鎏金 ROOT 印章已加盖！"
+        : "🔐 解开视界终端 <code>crackme</code> (Key=0x??) 可升级鎏金 <strong>ROOT 0xE9</strong> 印章 →";
+    }
+  }
+
+  function drawBoardingPass() {
+    const canvas = document.getElementById("ticket-canvas");
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    const W = canvas.width;
+    const H = canvas.height;
+    const root = state.rootUnlocked;
+    const rawName = (document.getElementById("ticket-name-input")?.value || "Traveler").trim() || "Traveler";
+    const passenger = rawName.startsWith("@") ? rawName : `@${rawName}`;
+    const carIdx = Number(window.__activeCarIndex || 0);
+    const destTitle = STATION_TITLES[carIdx] || STATION_TITLES[0];
+    const orbitTxt = document.getElementById("speed-readout")?.textContent || "GALAXY · 000°";
+    const dateStr = new Date().toISOString().slice(0, 10).replace(/-/g, ".");
+
+    ctx.clearRect(0, 0, W, H);
+
+    // 1) Rich Velvet Mulberry-Obsidian & Crimson-Gold Card Base (0% Dark Blue!)
+    const bg = ctx.createLinearGradient(0, 0, W, H);
+    if (root) {
+      bg.addColorStop(0, "#1c0916");
+      bg.addColorStop(0.52, "#321327");
+      bg.addColorStop(1, "#210c19");
+    } else {
+      bg.addColorStop(0, "#190a15");
+      bg.addColorStop(0.55, "#2b1222");
+      bg.addColorStop(1, "#180913");
+    }
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(4, 4, W - 8, H - 8, 22);
+    ctx.fillStyle = bg;
+    ctx.fill();
+
+    // Ambient warm radial glows
+    const glowA = ctx.createRadialGradient(500, 190, 10, 500, 190, 320);
+    glowA.addColorStop(0, root ? "rgba(255, 209, 102, 0.22)" : "rgba(255, 107, 157, 0.18)");
+    glowA.addColorStop(1, "rgba(255, 107, 157, 0)");
+    ctx.fillStyle = glowA;
+    ctx.fill();
+
+    // Outer Filigree Border
+    const borderGrad = ctx.createLinearGradient(0, 0, W, H);
+    borderGrad.addColorStop(0, root ? "#ffd166" : "#ff6b9d");
+    borderGrad.addColorStop(0.5, root ? "#ff8456" : "#46e0b6");
+    borderGrad.addColorStop(1, root ? "#ffd166" : "#cb80ff");
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = borderGrad;
+    ctx.stroke();
+
+    // Inner hairline border
+    ctx.beginPath();
+    ctx.roundRect(14, 14, W - 28, H - 28, 16);
+    ctx.strokeStyle = root ? "rgba(255, 209, 102, 0.32)" : "rgba(255, 186, 168, 0.22)";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    // 2) Top Header Ribbon (Left Main Section x: 36..736)
+    const hdrGrad = ctx.createLinearGradient(32, 28, 740, 28);
+    hdrGrad.addColorStop(0, root ? "rgba(255, 209, 102, 0.22)" : "rgba(255, 107, 157, 0.2)");
+    hdrGrad.addColorStop(1, "rgba(70, 224, 182, 0.08)");
+    ctx.fillStyle = hdrGrad;
+    ctx.beginPath();
+    ctx.roundRect(32, 28, 704, 46, 12);
+    ctx.fill();
+
+    ctx.font = "700 15px 'Yu Mincho', 'Songti SC', Georgia, serif";
+    ctx.fillStyle = "#ffd166";
+    ctx.fillText("233系 · 茜色の銀河鉄道株式会社", 48, 56);
+
+    ctx.font = "700 12px ui-monospace, SFMono-Regular, Consolas, monospace";
+    ctx.fillStyle = root ? "#46e0b6" : "#ff9ebb";
+    ctx.textAlign = "right";
+    ctx.fillText(root ? "★ ROOT 0xE9 · SOVEREIGN PASS" : "GALACTIC EXPRESS · BOARDING PASS", 720, 56);
+    ctx.textAlign = "left";
+
+    // 3) Route Section + Central Gravitationally-Lensed Gargantua Emblem!
+    ctx.font = "600 11px ui-monospace, SFMono-Regular, Consolas, monospace";
+    ctx.fillStyle = "#b896a6";
+    ctx.fillText("ORIGIN · 始発駅", 42, 110);
+    ctx.fillText("DESTINATION · 停車駅", 485, 110);
+
+    ctx.font = "700 24px 'Yu Mincho', 'Songti SC', Georgia, serif";
+    ctx.fillStyle = "#fff5f8";
+    ctx.fillText("STATION 233", 42, 142);
+    ctx.font = "600 13px -apple-system, 'Microsoft YaHei', sans-serif";
+    ctx.fillStyle = "#ff9ebb";
+    ctx.fillText("茜色の海 · 零浏览器纯协议港", 42, 166);
+
+    ctx.font = "700 21px 'Yu Mincho', 'Songti SC', Georgia, serif";
+    ctx.fillStyle = "#ffd166";
+    ctx.fillText(destTitle, 485, 142);
+    ctx.font = "600 12.5px ui-monospace, SFMono-Regular, Consolas, monospace";
+    ctx.fillStyle = "#46e0b6";
+    ctx.fillText(`${orbitTxt} · r > 1.5 r_s`, 485, 166);
+
+    // Mini Gargantua Black Hole Emblem at (368, 136)
+    const bx = 368, by = 136;
+    ctx.save();
+    ctx.translate(bx, by);
+    ctx.rotate(-0.14);
+    // Lensed upper & lower arches
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 32, 22, 0, 0, Math.PI * 2);
+    ctx.strokeStyle = "rgba(255, 150, 104, 0.55)";
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    // Accretion disk
+    const dGrad = ctx.createLinearGradient(-56, 0, 56, 0);
+    dGrad.addColorStop(0, "#ffd166");
+    dGrad.addColorStop(0.5, "#fff7e6");
+    dGrad.addColorStop(1, "#ff6b9d");
+    ctx.beginPath();
+    ctx.ellipse(0, 2, 54, 10, 0, 0, Math.PI * 2);
+    ctx.strokeStyle = dGrad;
+    ctx.lineWidth = 4.5;
+    ctx.stroke();
+    // Event horizon shadow + photon ring
+    ctx.beginPath();
+    ctx.arc(0, 0, 16, 0, Math.PI * 2);
+    ctx.fillStyle = "#080207";
+    ctx.fill();
+    ctx.lineWidth = 1.8;
+    ctx.strokeStyle = "#ffe59e";
+    ctx.stroke();
+    ctx.restore();
+
+    // Connecting route arrows
+    ctx.strokeStyle = "rgba(255, 209, 102, 0.45)";
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath();
+    ctx.moveTo(232, 136);
+    ctx.lineTo(304, 136);
+    ctx.moveTo(430, 136);
+    ctx.lineTo(472, 136);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // 4) Passenger & Protocol Telemetry Boxes (y: 198..322)
+    const cells = [
+      { x: 42, w: 215, k: "PASSENGER · 乗客名", v: passenger.slice(0, 18), c: "#fff5f8" },
+      { x: 270, w: 225, k: "CLASS & SEAT · 座席", v: root ? "ROOT 0xE9 · NO.233" : `CLASS A · 0${carIdx}-233`, c: "#ffd166" },
+      { x: 508, w: 228, k: "TLS / VM FINGERPRINT", v: "JA4 t13d1516h2 · 36-Op", c: "#46e0b6" },
+    ];
+    cells.forEach((cell) => {
+      ctx.fillStyle = "rgba(44, 22, 36, 0.78)";
+      ctx.strokeStyle = "rgba(255, 186, 158, 0.24)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(cell.x, 198, cell.w, 74, 12);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.font = "600 10.5px ui-monospace, SFMono-Regular, Consolas, monospace";
+      ctx.fillStyle = "#b896a6";
+      ctx.fillText(cell.k, cell.x + 14, 222);
+
+      ctx.font = "700 16px ui-monospace, SFMono-Regular, Consolas, monospace";
+      ctx.fillStyle = cell.c;
+      ctx.fillText(cell.v, cell.x + 14, 252);
+    });
+
+    // Bottom Creed & Signature
+    ctx.font = "600 12px 'Yu Mincho', 'Songti SC', Georgia, serif";
+    ctx.fillStyle = "#e6ccd7";
+    ctx.fillText("「好奇心の、その先へ。」 — 只要能在协议层还原清楚，就绝不启动无头浏览器。", 42, 316);
+
+    ctx.font = "600 11.5px ui-monospace, SFMono-Regular, Consolas, monospace";
+    ctx.fillStyle = "#a68997";
+    ctx.fillText(`ISSUED ${dateStr}  ·  OPERATOR @wangshen233  ·  https://wangshen233.github.io`, 42, 352);
+
+    // 5) Perforated Tear Line at x = 768
+    const perfX = 768;
+    ctx.save();
+    ctx.fillStyle = "#0c060b";
+    ctx.beginPath();
+    ctx.arc(perfX, 4, 14, 0, Math.PI * 2);
+    ctx.arc(perfX, H - 4, 14, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = "rgba(255, 209, 102, 0.45)";
+    ctx.lineWidth = 1.6;
+    ctx.setLineDash([7, 7]);
+    ctx.beginPath();
+    ctx.moveTo(perfX, 24);
+    ctx.lineTo(perfX, H - 24);
+    ctx.stroke();
+    ctx.restore();
+
+    // 6) Right Tear-Off Stub (x: 794..1006)
+    ctx.font = "700 11px ui-monospace, SFMono-Regular, Consolas, monospace";
+    ctx.fillStyle = "#ffd166";
+    ctx.fillText("BOARDING STUB · 乗車券控", 796, 48);
+
+    ctx.font = "700 28px ui-monospace, SFMono-Regular, Consolas, monospace";
+    ctx.fillStyle = root ? "#ffd166" : "#ff6b9d";
+    ctx.fillText(root ? "SEAT 0xE9" : "SEAT 233", 796, 92);
+
+    ctx.font = "600 12px ui-monospace, SFMono-Regular, Consolas, monospace";
+    ctx.fillStyle = "#dec5d0";
+    ctx.fillText(passenger.slice(0, 18), 796, 120);
+    ctx.fillStyle = "#46e0b6";
+    ctx.fillText(`DATE ${dateStr}`, 796, 144);
+
+    // Decorative Seal / Hanko Stamp
+    ctx.save();
+    ctx.translate(902, 232);
+    ctx.rotate(-0.12);
+    ctx.beginPath();
+    ctx.arc(0, 0, 48, 0, Math.PI * 2);
+    ctx.strokeStyle = root ? "#ffd166" : "#ff6b9d";
+    ctx.lineWidth = 2.6;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(0, 0, 42, 0, Math.PI * 2);
+    ctx.strokeStyle = root ? "rgba(255, 209, 102, 0.45)" : "rgba(255, 107, 157, 0.45)";
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+    ctx.textAlign = "center";
+    ctx.font = "700 11px ui-monospace, SFMono-Regular, monospace";
+    ctx.fillStyle = root ? "#ffd166" : "#ff6b9d";
+    ctx.fillText(root ? "ROOT 0xE9" : "STATION 233", 0, -12);
+    ctx.font = "700 15px 'Yu Mincho', 'Songti SC', serif";
+    ctx.fillText(root ? "極秘逆向認印" : "日天 · 検印済", 0, 8);
+    ctx.font = "600 9.5px ui-monospace, SFMono-Regular, monospace";
+    ctx.fillText("ZERO CHROMIUM", 0, 25);
+    ctx.restore();
+
+    // Multi-chromatic Vector Barcode along bottom of stub
+    const barColors = ["#ffd166", "#ff6b9d", "#46e0b6", "#cb80ff"];
+    let bxCur = 798;
+    for (let i = 0; i < 34; i++) {
+      const bw = (i * 7 + passenger.length) % 3 === 0 ? 3.5 : 1.8;
+      ctx.fillStyle = barColors[i % barColors.length];
+      ctx.globalAlpha = 0.82;
+      ctx.fillRect(bxCur, 310, bw, 46);
+      bxCur += bw + 3.6;
+      if (bxCur > 998) break;
+    }
+    ctx.globalAlpha = 1;
+    ctx.font = "600 10px ui-monospace, SFMono-Regular, monospace";
+    ctx.fillStyle = "#a68997";
+    ctx.fillText("233-0xE9-8DAAF6152771", 798, 372);
+    ctx.restore();
+  }
+
+  function openTicketModal() {
+    state.ticketOpen = true;
+    syncTicketUnlockUI();
+    document.getElementById("ticket-modal")?.classList.add("open");
+    drawBoardingPass();
+  }
+
+  function closeTicketModal() {
+    state.ticketOpen = false;
+    document.getElementById("ticket-modal")?.classList.remove("open");
+  }
+
+  function downloadBoardingPass() {
+    drawBoardingPass();
+    const canvas = document.getElementById("ticket-canvas");
+    if (!canvas) return;
+    const link = document.createElement("a");
+    link.download = state.rootUnlocked ? "station-233-root-0xE9-pass.png" : "station-233-boarding-pass.png";
+    link.href = canvas.toDataURL("image/png");
+    link.click();
+  }
+
+  /* ==========================================================================
      Canvas Rendering & Pointer Binding
      ========================================================================== */
   function initHorizonLab() {
@@ -281,9 +644,34 @@
 
     // Bind Terminal UI controls
     document.getElementById("terminal-toggle")?.addEventListener("click", openTerminal);
+    document.getElementById("wire-probe-btn")?.addEventListener("click", () => {
+      openTerminal();
+      runCommand("ja4");
+    });
     document.getElementById("term-exit-btn")?.addEventListener("click", closeTerminal);
     document.getElementById("horizon-terminal")?.addEventListener("click", (e) => {
       if (e.target.id === "horizon-terminal") closeTerminal();
+    });
+    document.getElementById("term-output")?.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-open-ticket]");
+      if (btn) {
+        closeTerminal();
+        openTicketModal();
+      }
+    });
+
+    // Bind Boarding Pass Printer Modal controls
+    document.getElementById("ticket-toggle")?.addEventListener("click", openTicketModal);
+    document.getElementById("ticket-close-btn")?.addEventListener("click", closeTicketModal);
+    document.getElementById("ticket-download-btn")?.addEventListener("click", downloadBoardingPass);
+    document.getElementById("ticket-name-input")?.addEventListener("input", drawBoardingPass);
+    document.getElementById("ticket-modal")?.addEventListener("click", (e) => {
+      if (e.target.id === "ticket-modal") closeTicketModal();
+    });
+    document.getElementById("ticket-crackme-jump")?.addEventListener("click", () => {
+      closeTicketModal();
+      openTerminal();
+      if (!state.rootUnlocked) runCommand("crackme");
     });
 
     document.querySelectorAll(".term-chip").forEach((chip) => {
@@ -618,6 +1006,8 @@
     init: initHorizonLab,
     openTerminal,
     closeTerminal,
+    openTicketModal,
+    closeTicketModal,
     launchDemoFleet,
     clearProbes,
     isAiming: () => state.aiming,

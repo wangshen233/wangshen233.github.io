@@ -15,6 +15,7 @@ class BlackHoleGalaxyEngine {
     this.targetOverview = 0;
     this.dive = 0;
     this.targetDive = 0;
+    this.audio = 0;
     this.isLight = false;
     this.mouseX = 0.5;
     this.mouseY = 0.5;
@@ -34,11 +35,12 @@ class BlackHoleGalaxyEngine {
     });
   }
 
-  setOrbitState({ angleDeg = 0, warp = 0, overview = false, isLight = false }) {
+  setOrbitState({ angleDeg = 0, warp = 0, overview = false, isLight = false, audioEnergy = 0 }) {
     this.rot = (angleDeg * Math.PI) / 180;
     this.warp = Math.max(this.warp, warp);
     this.targetOverview = overview ? 1.0 : 0.0;
     this.isLight = isLight;
+    this.audio = this.audio * 0.82 + audioEnergy * 0.18;
   }
 
   triggerWarp(strength = 1.0) {
@@ -95,6 +97,7 @@ class BlackHoleGalaxyEngine {
       uniform float u_warp;
       uniform float u_overview;
       uniform float u_dive;
+      uniform float u_audio;
       uniform float u_light;
       uniform vec2 u_mouse;
 
@@ -212,9 +215,9 @@ class BlackHoleGalaxyEngine {
               float plasma = fbm(vec2(dR * 12.0, shear * 0.7));
               float emit = radialEnv * (0.42 + 0.92 * plasma) * (0.58 + 0.52 * rings);
 
-              // Relativistic Doppler Beaming (approaching left blazes white-gold, receding right glows crimson-rose)
+              // Relativistic Doppler Beaming + Web Audio FFT Resonance!
               float doppler = clamp(1.0 - 0.54 * (hit.x / (dR + 0.001)), 0.38, 1.72);
-              emit *= doppler * doppler * (1.38 + u_warp * 0.6);
+              emit *= doppler * doppler * (1.38 + u_warp * 0.6 + u_audio * 1.15);
 
               vec3 cHot = vec3(1.0, 0.97, 0.88);
               vec3 cGold = vec3(1.0, 0.72, 0.26);
@@ -279,8 +282,8 @@ class BlackHoleGalaxyEngine {
 
           // Blazing Relativistic Photon Ring right at the Photon Sphere (r_ph = 1.5 * ehR)!
           float photonDist = abs(minR - ehR * 1.52);
-          float photonRing = exp(-photonDist * 75.0) * (1.35 + u_warp * 0.8);
-          float outerCorona = exp(-max(0.0, minR - ehR * 1.5) * 9.0) * 0.28;
+          float photonRing = exp(-photonDist * 75.0) * (1.35 + u_warp * 0.8 + u_audio * 1.35);
+          float outerCorona = exp(-max(0.0, minR - ehR * 1.5) * 9.0) * (0.28 + u_audio * 0.25);
           col += vec3(1.0, 0.92, 0.72) * photonRing;
           col += vec3(0.96, 0.38, 0.54) * outerCorona;
         } else {
@@ -356,6 +359,7 @@ class BlackHoleGalaxyEngine {
       warp: gl.getUniformLocation(prog, "u_warp"),
       overview: gl.getUniformLocation(prog, "u_overview"),
       dive: gl.getUniformLocation(prog, "u_dive"),
+      audio: gl.getUniformLocation(prog, "u_audio"),
       light: gl.getUniformLocation(prog, "u_light"),
       mouse: gl.getUniformLocation(prog, "u_mouse"),
     };
@@ -379,6 +383,7 @@ class BlackHoleGalaxyEngine {
       gl.uniform1f(this.u.warp, this.warp);
       gl.uniform1f(this.u.overview, this.overview);
       gl.uniform1f(this.u.dive, this.dive);
+      gl.uniform1f(this.u.audio, this.audio);
       gl.uniform1f(this.u.light, this.isLight ? 1.0 : 0.0);
       gl.uniform2f(this.u.mouse, this.mouseX, this.mouseY);
       gl.drawArrays(gl.TRIANGLES, 0, 6);

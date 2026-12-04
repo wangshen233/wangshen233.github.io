@@ -53,19 +53,27 @@ const FALLBACK_NOTES = [
 ];
 
 const FALLBACK_REPOS = [
-  { name: "turb-gpt-free-register-oss-20260928", description: "Sanitized open-source release of turb-gpt-free-register", language: "Python", stargazers_count: 95, forks_count: 82, html_url: "https://github.com/wangshen233/turb-gpt-free-register-oss-20260928" },
-  { name: "appleservices-family-private", description: "AppleServices workspace with iCloud activation, purchase, region and Family Sharing workflows", language: "Protocol", stargazers_count: 89, forks_count: 130, html_url: "https://github.com/wangshen233/appleservices-family-private" },
-  { name: "upi-zero-link", description: "India Rs.0 UPI Autopay mandate link extractor — protocol-level, no browser", language: "Python", stargazers_count: 68, forks_count: 61, html_url: "https://github.com/wangshen233/upi-zero-link" },
-  { name: "sentinel-rs", description: "Sentinel token 的 Rust 重实现 + 通用邮箱接口注册流程", language: "Rust", stargazers_count: 13, forks_count: 16, html_url: "https://github.com/wangshen233/sentinel-rs" },
-  { name: "turb-register-public", description: "Turb Register public edition: account management, generic IMAP/API OTP, proxy pools and AI workspace", language: "Python", stargazers_count: 12, forks_count: 12, html_url: "https://github.com/wangshen233/turb-register-public" },
+  { name: "turb-gpt-free-register-oss-20260928", description: "Sanitized open-source release of turb-gpt-free-register", language: "Python", stargazers_count: 96, forks_count: 84, html_url: "https://github.com/wangshen233/turb-gpt-free-register-oss-20260928" },
+  { name: "appleservices-family-private", description: "AppleServices workspace with iCloud activation, purchase, region and Family Sharing workflows", language: "Protocol", stargazers_count: 88, forks_count: 130, html_url: "https://github.com/wangshen233/appleservices-family-private" },
+  { name: "upi-zero-link", description: "India Rs.0 UPI Autopay mandate link extractor — protocol-level, no browser", language: "Python", stargazers_count: 69, forks_count: 63, html_url: "https://github.com/wangshen233/upi-zero-link" },
+  { name: "sentinel-rs", description: "Sentinel token 的 Rust 重实现 + 通用邮箱接口注册流程", language: "Rust", stargazers_count: 20, forks_count: 20, html_url: "https://github.com/wangshen233/sentinel-rs" },
+  { name: "turb-register-public", description: "Turb Register public edition: account management, generic IMAP/API OTP, proxy pools and AI workspace", language: "Python", stargazers_count: 14, forks_count: 12, html_url: "https://github.com/wangshen233/turb-register-public" },
   { name: "codex-oauth-helper", description: "Standalone Codex OAuth login, refresh token, and CPA JSON helper", language: "Python", stargazers_count: 5, forks_count: 2, html_url: "https://github.com/wangshen233/codex-oauth-helper" },
 ];
 
 const FALLBACK_BOATS = [
+  { user: "6zjf6pgf5w-hue", avatar: "./assets/avatar.jpg", msg: "这个界面太优雅了" },
   { user: "wangshen233", avatar: "./assets/avatar.jpg", msg: "座位 233 常年留空，点左侧折一艘纸船放进星海吧～" },
   { user: "station-233", avatar: "./assets/avatar.jpg", msg: "银河海列全天候供应热美式，祝路过的你今天也没有 bug" },
-  { user: "sunset-fm", avatar: "./assets/avatar.jpg", msg: "茜色の銀河を渡る風のように、好奇心のその先へ。" },
 ];
+
+window.__eventFeedLabels = [
+  "PUSH · sentinel-rs (36-Op VM)",
+  "STAR · turb-gpt-free-register ★96",
+  "FORK · appleservices-family ⑂130",
+  "SYNC · upi-zero-link ★69",
+];
+window.__activeCarIndex = 0;
 
 let bhEngine = null;
 window.allRepos = FALLBACK_REPOS;
@@ -145,6 +153,7 @@ function initTrainJourney() {
     trainController.isMobile = window.innerWidth <= 960;
     if (trainController.isMobile) {
       document.body.classList.remove("galaxy-mode");
+      document.body.classList.add("mobile-bh");
       trackWorld.style.transform = "none";
       carriages.forEach((c) => {
         c.style.transform = "none";
@@ -153,8 +162,10 @@ function initTrainJourney() {
       });
       trainController.maxX = Math.max(1, viewport.scrollWidth - viewport.clientWidth);
     } else if (trainController.galaxyMode) {
+      document.body.classList.remove("mobile-bh");
       document.body.classList.add("galaxy-mode");
     } else {
+      document.body.classList.remove("mobile-bh");
       document.body.classList.remove("galaxy-mode");
       carriages.forEach((c) => {
         c.style.transform = "none";
@@ -196,6 +207,7 @@ function initTrainJourney() {
   function jumpToCar(index) {
     const car = carriages[index];
     if (!car) return;
+    window.stationRadio?.playSfx?.("warp");
 
     if (trainController.galaxyMode && !trainController.isMobile) {
       const desiredMod = (-index * 45) % 360;
@@ -240,7 +252,11 @@ function initTrainJourney() {
   // Wheel -> Orbit the 360° Galaxy Ring around the Black Hole!
   window.addEventListener("wheel", (e) => {
     if (trainController.isMobile) return;
-    if (document.getElementById("note-modal").classList.contains("open")) return;
+    if (
+      document.getElementById("note-modal").classList.contains("open") ||
+      document.getElementById("ticket-modal")?.classList.contains("open") ||
+      window.HorizonLab?.isTerminalOpen?.()
+    ) return;
 
     const scrollableParent = e.target.closest(".luggage-rack");
     if (scrollableParent && scrollableParent.scrollHeight > scrollableParent.clientHeight) {
@@ -268,10 +284,10 @@ function initTrainJourney() {
 
   window.addEventListener("pointerdown", (e) => {
     if (trainController.isMobile) return;
-    if (window.HorizonLab?.isTerminalOpen?.()) return;
+    if (window.HorizonLab?.isTerminalOpen?.() || document.getElementById("ticket-modal")?.classList.contains("open")) return;
     // In Full Galaxy Overview Mode, open-space drag aims the Gravitational Slingshot Lab!
     if (trainController.galaxyMode && trainController.overviewMode) return;
-    if (e.target.closest("a, button, input, .note-card, .turntable, .modal-sheet, .horizon-window, .slingshot-hud")) return;
+    if (e.target.closest("a, button, input, .note-card, .turntable, .modal-sheet, .horizon-window, .ticket-window, .slingshot-hud")) return;
     dragging = true;
     dragStartX = e.clientX;
     dragOrigin = trainController.galaxyMode ? trainController.targetOrbitAngle : trainController.targetX;
@@ -294,8 +310,17 @@ function initTrainJourney() {
   });
 
   window.addEventListener("keydown", (e) => {
+    if (e.target.closest("input, textarea")) return;
     if (document.getElementById("note-modal").classList.contains("open")) {
       if (e.key === "Escape") document.getElementById("note-modal").classList.remove("open");
+      return;
+    }
+    if (document.getElementById("ticket-modal")?.classList.contains("open")) {
+      if (e.key === "Escape") window.HorizonLab?.closeTicketModal?.();
+      return;
+    }
+    if (e.key === "b" || e.key === "B") {
+      window.HorizonLab?.openTicketModal?.();
       return;
     }
     if (e.key === "v" || e.key === "V") {
@@ -335,13 +360,15 @@ function initTrainJourney() {
       const vw = window.innerWidth;
       const vh = window.innerHeight;
 
-      // Render Relativistic Gargantua Black Hole + 4-Arm Spiral Galaxy
+      // Render Relativistic Gargantua Black Hole + 4-Arm Spiral Galaxy (with Web Audio FFT energy!)
+      const audioEnergy = window.stationRadio ? window.stationRadio.getAudioEnergy() : 0;
       if (bhEngine) {
         bhEngine.setOrbitState({
           angleDeg: -trainController.orbitAngle,
           warp: Math.min(1.0, Math.abs(trainController.orbitAngle - prevAngle) * 0.09),
           overview: trainController.overviewMode,
           isLight,
+          audioEnergy,
         });
         bhEngine.renderFrame();
       }
@@ -404,6 +431,7 @@ function initTrainJourney() {
 
       let normDeg = (((-trainController.orbitAngle) % 360) + 360) % 360;
       if (normDeg > 359.4) normDeg = 0;
+      window.__activeCarIndex = activeIdx;
       const ratio = activeIdx / 7;
       const wheelDeg = (normDeg * 5) % 360;
       trackWorld.style.setProperty("--wheel-deg", `${wheelDeg}deg`);
@@ -415,6 +443,7 @@ function initTrainJourney() {
       speedEl.textContent = `GALAXY · ${String(Math.round(normDeg)).padStart(3, "0")}°`;
 
       stopNodes.forEach((n, idx) => n.classList.toggle("active", idx === activeIdx));
+    window.__activeCarIndex = activeIdx;
       topNavBtns.forEach((b) => {
         const stop = Number(b.getAttribute("data-stop"));
         b.classList.toggle("active", stop === 1 ? (activeIdx >= 1 && activeIdx <= 4) : stop === activeIdx);
@@ -430,6 +459,16 @@ function initTrainJourney() {
 
     if (trainController.isMobile) {
       trainController.currentX = viewport.scrollLeft;
+      if (bhEngine) {
+        bhEngine.setOrbitState({
+          angleDeg: (trainController.currentX * 0.08) % 360,
+          warp: Math.min(0.6, Math.abs(trainController.currentX - prevX) * 0.015),
+          overview: false,
+          isLight,
+          audioEnergy: window.stationRadio ? window.stationRadio.getAudioEnergy() : 0,
+        });
+        bhEngine.renderFrame();
+      }
     } else {
       trainController.currentX += (trainController.targetX - trainController.currentX) * 0.095;
       if (Math.abs(trainController.targetX - trainController.currentX) < 0.12) {
@@ -470,6 +509,7 @@ function initTrainJourney() {
     });
 
     stopNodes.forEach((n, idx) => n.classList.toggle("active", idx === activeIdx));
+    window.__activeCarIndex = activeIdx;
     topNavBtns.forEach((b) => {
       const stop = Number(b.getAttribute("data-stop"));
       b.classList.toggle("active", stop === 1 ? (activeIdx >= 1 && activeIdx <= 4) : stop === activeIdx);
@@ -489,6 +529,7 @@ function initCanvas() {
   let w = 0, h = 0;
   const petals = [];
   const bursts = [];
+  const meteors = [];
   const pointer = { x: -200, y: -200, tx: -200, ty: -200, angle: 0, active: false };
 
   const HUES = [
@@ -497,6 +538,21 @@ function initCanvas() {
     "78, 232, 186",
     "206, 138, 255",
   ];
+
+  function spawnEventMeteor(idx) {
+    const labels = window.__eventFeedLabels || [];
+    const label = labels[idx % Math.max(1, labels.length)] || "SIGNAL · station-233";
+    const fromLeft = idx % 2 === 0;
+    return {
+      x: fromLeft ? -120 - Math.random() * 240 : w + 120 + Math.random() * 240,
+      y: h * (0.085 + (idx % 3) * 0.055 + Math.random() * 0.03),
+      vx: (fromLeft ? 1 : -1) * (1.55 + Math.random() * 0.75),
+      vy: 0.14 + Math.random() * 0.12,
+      hue: HUES[idx % HUES.length],
+      label,
+      idx,
+    };
+  }
 
   function resize() {
     w = canvas.width = window.innerWidth;
@@ -513,6 +569,12 @@ function initCanvas() {
       size: 2.0 + Math.random() * 3.0,
       hue: HUES[i % HUES.length],
     });
+  }
+
+  for (let m = 0; m < 2; m++) {
+    const mt = spawnEventMeteor(m);
+    mt.x = w * (0.22 + m * 0.52);
+    meteors.push(mt);
   }
 
   window.addEventListener("pointermove", (e) => {
@@ -576,6 +638,42 @@ function initCanvas() {
       });
 
       ctx.restore();
+    }
+
+    // 1.5) Live GitHub Event Meteors streaking softly across the upper cosmos
+    if (w > 700 && !window.HorizonLab?.isTerminalOpen?.()) {
+      meteors.forEach((m, slot) => {
+        m.x += m.vx;
+        m.y += m.vy;
+        if ((m.vx > 0 && m.x > w + 260) || (m.vx < 0 && m.x < -260) || m.y > h * 0.42) {
+          Object.assign(m, spawnEventMeteor(m.idx + 2 + slot));
+        }
+        const tailLen = 68;
+        const mag = Math.hypot(m.vx, m.vy) || 1;
+        const tx = m.x - (m.vx / mag) * tailLen;
+        const ty = m.y - (m.vy / mag) * tailLen;
+
+        ctx.save();
+        const grad = ctx.createLinearGradient(m.x, m.y, tx, ty);
+        grad.addColorStop(0, `rgba(${m.hue}, 0.88)`);
+        grad.addColorStop(1, `rgba(${m.hue}, 0)`);
+        ctx.beginPath();
+        ctx.moveTo(m.x, m.y);
+        ctx.lineTo(tx, ty);
+        ctx.strokeStyle = grad;
+        ctx.lineWidth = 2.0;
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(m.x, m.y, 2.5, 0, Math.PI * 2);
+        ctx.fillStyle = "#fff8ee";
+        ctx.fill();
+
+        ctx.font = "600 10px ui-monospace, SFMono-Regular, Menlo, monospace";
+        ctx.fillStyle = `rgba(${m.hue}, 0.72)`;
+        ctx.fillText(m.label, m.vx > 0 ? tx - 4 : m.x + 8, m.y - 6);
+        ctx.restore();
+      });
     }
 
     // 2) Mouse-Following Dual Counter-Rotating Astrolabe Reticle
@@ -667,6 +765,7 @@ function initRadio() {
       bar.style.height = `${h}px`;
     });
   });
+  window.stationRadio = radio;
 
   const disc = document.getElementById("vinyl-disc");
   const arm = document.getElementById("tonearm");
@@ -734,13 +833,23 @@ function renderRepos() {
 async function syncGitHub() {
   renderRepos();
   try {
-    const [uRes, rRes] = await Promise.all([
+    const [uRes, rRes, eRes] = await Promise.all([
       fetch(`https://api.github.com/users/${LOGIN}`),
       fetch(`https://api.github.com/users/${LOGIN}/repos?per_page=100&type=owner&sort=updated`),
+      fetch(`https://api.github.com/users/${LOGIN}/events/public?per_page=12`),
     ]);
     if (!uRes.ok || !rRes.ok) return;
     const user = await uRes.json();
     const repos = await rRes.json();
+    if (eRes.ok) {
+      const evs = await eRes.json();
+      const parsed = (Array.isArray(evs) ? evs : []).slice(0, 6).map((ev) => {
+        const shortRepo = (ev.repo?.name || "").replace(`${LOGIN}/`, "");
+        const kind = (ev.type || "Event").replace("Event", "").toUpperCase();
+        return `${kind} · ${shortRepo}`;
+      }).filter(Boolean);
+      if (parsed.length) window.__eventFeedLabels = parsed;
+    }
 
     document.getElementById("stat-stars").textContent = repos.reduce((s, r) => s + (r.stargazers_count || 0), 0);
     document.getElementById("stat-forks").textContent = repos.reduce((s, r) => s + (r.forks_count || 0), 0);
@@ -893,6 +1002,21 @@ function simpleMarkdown(md) {
   return escapeHtml(md).split(/\n{2,}/).map((b) => `<p>${b.replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\n/g, "<br/>")}</p>`).join("");
 }
 
+function applyHashRoute() {
+  const hash = (window.location.hash || "").toLowerCase();
+  if (!hash) return;
+  if (hash === "#overview") {
+    trainController.toggleOverview?.(true);
+  } else if (hash === "#terminal") {
+    setTimeout(() => window.HorizonLab?.openTerminal?.(), 80);
+  } else if (hash === "#ticket") {
+    setTimeout(() => window.HorizonLab?.openTicketModal?.(), 80);
+  } else if (/^#car-[0-7]$/.test(hash)) {
+    const idx = Number(hash.slice(5));
+    trainController.jumpToCar?.(idx);
+  }
+}
+
 document.addEventListener("DOMContentLoaded", () => {
   initThemeAndClock();
   initCanvas();
@@ -902,6 +1026,8 @@ document.addEventListener("DOMContentLoaded", () => {
   syncIssueNotes();
   syncPaperBoats();
   initTrainJourney();
+  applyHashRoute();
+  window.addEventListener("hashchange", applyHashRoute);
 
   const modal = document.getElementById("note-modal");
   document.getElementById("modal-close").addEventListener("click", () => modal.classList.remove("open"));
